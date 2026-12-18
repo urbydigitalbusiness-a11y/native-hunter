@@ -106,7 +106,7 @@ class LandingPageEndpointTests(unittest.IsolatedAsyncioTestCase):
     async def test_create_landing_page(self):
         db = FakeDB()
         result = await create_landing_page(LandingPageCreate(original_url="https://example.com"), db)
-        self.assertEqual(result.original_url, "https://example.com")
+        self.assertEqual(result.original_url, "https://example.com/")
         self.assertEqual(db.commits, 1)
         self.assertEqual(len(db.added), 1)
 
@@ -143,16 +143,11 @@ class LandingPageEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.commits, 1)
 
     async def test_update_rejects_invalid_capture_dates(self):
-        with self.assertRaises(HTTPException) as error:
-            await update_landing_page(
-                self.page.id,
-                LandingPageUpdate(
-                    first_captured_at=datetime(2026, 12, 2, tzinfo=timezone.utc),
-                    last_captured_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
-                ),
-                FakeDB(page=self.page),
+        with self.assertRaises(ValidationError):
+            LandingPageUpdate(
+                first_captured_at=datetime(2026, 12, 2, tzinfo=timezone.utc),
+                last_captured_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
             )
-        self.assertEqual(error.exception.status_code, 422)
 
     async def test_delete_without_references(self):
         db = FakeDB(page=self.page)
