@@ -25,7 +25,7 @@ ANGLE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 def _fold(value: str) -> str:
     value = value.lower()
     value = value.translate(str.maketrans({"á": "a", "é": "e", "í": "i", "ó": "o", "ú": "u", "ü": "u"}))
-    return re.sub(r"\\s+", " ", value)
+    return re.sub(r"\s+", " ", value)
 
 
 def classify_offer_signals(
@@ -61,7 +61,7 @@ def classify_offer_signals(
             angle = candidate
             break
 
-    country_code = "AR" if any(term in text for term in ("argentina", "argentino", "pesos argentinos")) or re.search(r"\\bars\\b", text) else None
+    country_code = "AR" if any(term in text for term in ("argentina", "argentino", "pesos argentinos")) or re.search(r"\bars\b", text) else None
     total_hits = sum(hits for _, hits in matches)
     confidence = 0.0
     if subvertical:
