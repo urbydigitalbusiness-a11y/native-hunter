@@ -240,8 +240,14 @@ class BrowserCapture:
             for candidate in candidates:
                 unique[(candidate["href"], candidate["title"])] = candidate
 
-            for candidate in unique.values():
-                candidate["destination"] = await self.inspect_destination(context, candidate["href"])
+            for index, candidate in enumerate(unique.values()):
+                if index < 20:
+                    candidate["destination"] = await self.inspect_destination(context, candidate["href"])
+                else:
+                    candidate["destination"] = {
+                        "original_url": candidate["href"],
+                        "inspection_status": "skipped_limit",
+                    }
                 image_url = candidate.get("image_url")
                 if not image_url:
                     continue
