@@ -114,6 +114,13 @@ class LandingPageUpdate(BaseModel):
     def validate_urls(cls, value: str | None) -> str | None:
         return normalize_http_url(value)
 
+    @field_validator("original_url", mode="before")
+    @classmethod
+    def reject_null_original_url(cls, value):
+        if value is None:
+            raise ValueError("must not be null; omit the field to leave it unchanged")
+        return value
+
     @field_validator("domain")
     @classmethod
     def normalize_domain(cls, value: str | None) -> str | None:
