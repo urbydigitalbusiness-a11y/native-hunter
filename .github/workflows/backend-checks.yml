@@ -11,6 +11,9 @@ on:
       - "backend/**"
       - ".github/workflows/backend-checks.yml"
 
+permissions:
+  contents: read
+
 jobs:
   model-checks:
     runs-on: ubuntu-latest
@@ -47,16 +50,11 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s tests -v
-      - name: Generate and exercise Alembic migration on disposable PostgreSQL
+      - name: Exercise committed Alembic migrations on disposable PostgreSQL
         working-directory: backend
         run: |
-          alembic revision --autogenerate -m "ci initial schema"
           alembic upgrade head
+          alembic check
           alembic downgrade base
           alembic upgrade head
-      - name: Upload generated migration for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-alembic-revision
-          path: backend/alembic/versions/*.py
-          if-no-files-found: error
+          alembic check
