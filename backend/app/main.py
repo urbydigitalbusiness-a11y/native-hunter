@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.api.agent_logs import router as agent_logs_router
 from app.api.asset_uploads import router as asset_uploads_router
 from app.api.assets import router as assets_router
 from app.api.capture_jobs import router as capture_jobs_router
@@ -22,6 +23,7 @@ app = FastAPI(
 )
 
 app.include_router(system_router)
+app.include_router(agent_logs_router)
 app.include_router(publishers_router)
 app.include_router(publisher_pages_router)
 app.include_router(ad_networks_router)
