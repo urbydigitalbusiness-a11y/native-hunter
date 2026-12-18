@@ -81,7 +81,7 @@ class OfferUpdate(BaseModel):
     vertical: str | None = Field(default=None, max_length=120)
     subvertical: str | None = Field(default=None, max_length=120)
     product_type: str | None = Field(default=None, max_length=120)
-    country_code: str | None = Field(default=None, min_length=2, max_length=2)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2, pattern=r"^[A-Za-z]{2}$")
     funnel_type: str | None = Field(default=None, max_length=100)
     angle: str | None = None
     promise: str | None = None
