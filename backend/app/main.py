@@ -1,13 +1,14 @@
 from fastapi import FastAPI
 
 from app.api.ad_networks import router as ad_networks_router
+from app.api.offers import router as offers_router
 from app.api.publishers import router as publishers_router
 from app.api.publisher_pages import router as publisher_pages_router
 from app.api.routes import router as system_router
 
 app = FastAPI(
     title="Native Ads Intelligence Miner API",
-    version="0.4.0",
+    version="0.5.0",
     description="Competitive intelligence API for native advertising research.",
 )
 
@@ -15,3 +16,4 @@ app.include_router(system_router)
 app.include_router(publishers_router)
 app.include_router(publisher_pages_router)
 app.include_router(ad_networks_router)
+app.include_router(offers_router)
