@@ -41,6 +41,14 @@ def _ad_values(payload: AdCreate | AdUpdate) -> dict:
     return values
 
 
+def _validate_seen_order(first_seen_at, last_seen_at) -> None:
+    if first_seen_at is not None and last_seen_at is not None and last_seen_at < first_seen_at:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="last_seen_at must be greater than or equal to first_seen_at.",
+        )
+
+
 @router.post("", response_model=AdRead, status_code=status.HTTP_201_CREATED)
 async def create_ad(payload: AdCreate, db: AsyncSession = Depends(get_db)) -> Ad:
     values = _ad_values(payload)
@@ -98,6 +106,10 @@ async def update_ad(
     ad = await _get_ad_or_404(db, ad_id)
     changes = _ad_values(payload)
     await _validate_references(db, changes)
+    _validate_seen_order(
+        changes.get("first_seen_at", ad.first_seen_at),
+        changes.get("last_seen_at", ad.last_seen_at),
+    )
     for field, value in changes.items():
         setattr(ad, field, value)
     try:
