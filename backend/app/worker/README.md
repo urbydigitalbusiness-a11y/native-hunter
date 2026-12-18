@@ -1,0 +1,45 @@
+# Browser capture worker
+
+The worker is a separate process from the FastAPI API. It polls the capture pipeline, opens publisher pages in Chromium, uploads evidence, and submits detected native-ad observations.
+
+## Container deployment
+
+Build a separate Coolify service from the repository with:
+
+- Dockerfile: `backend/worker.Dockerfile`
+- Build context: repository root
+
+Do not use the API Dockerfile for this service. The worker container starts with `python -m app.worker.main`.
+
+## Required environment
+
+| Variable | Purpose |
+| --- | --- |
+| `NATIVE_HUNTER_API_URL` | Public/internal base URL of the FastAPI service, without a trailing slash |
+| `CAPTURE_PIPELINE_TOKEN` | Same secret configured on the API service |
+| `CAPTURE_WORKER_NAME` | Unique worker identity, e.g. `muse-argentina-01` |
+
+Optional settings:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `BROWSER_WS_ENDPOINT` | unset | Remote Chromium DevTools/CDP WebSocket endpoint |
+| `BROWSER_HEADLESS` | `true` | Headless local Chromium when no remote endpoint is set |
+| `CAPTURE_POLL_INTERVAL` | `10` | Seconds between empty queue polls |
+| `CAPTURE_HEARTBEAT_INTERVAL` | `20` | Seconds between worker heartbeats |
+| `CAPTURE_NAVIGATION_TIMEOUT_MS` | `60000` | Navigation timeout |
+
+## API prerequisites
+
+1. Configure `CAPTURE_PIPELINE_TOKEN` on the API service before starting the worker. The API returns HTTP 503 for pipeline calls when this secret is absent.
+2. Configure S3-compatible object storage on the API. The worker uploads page screenshots and HTML evidence through `POST /assets/upload`.
+3. Register active ad networks with names containing `Taboola`, `Outbrain`, and/or `MGID` for the matching DOM detectors to associate observations with network IDs.
+4. Create publisher pages and queued capture jobs before starting the worker.
+
+## Muse / remote browser
+
+This implementation is a Playwright worker. It can connect to a remote Chromium endpoint that exposes a compatible CDP WebSocket through `BROWSER_WS_ENDPOINT`. It does not call a proprietary Muse API. If the Muse browser environment does not expose CDP, implement a dedicated browser adapter rather than placing Muse credentials into the worker's generic browser settings.
+
+## Detection scope
+
+The first detector recognizes common Taboola, Outbrain, and MGID DOM markers. It is heuristic and should be tuned against real publisher-page captures. A page capture is still stored even when no supported placement is detected. Each ingested observation references the page screenshot as evidence; the full HTML snapshot is stored as a separate asset.
