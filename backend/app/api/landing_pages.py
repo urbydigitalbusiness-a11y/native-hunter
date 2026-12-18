@@ -6,6 +6,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.capture_pipeline import require_pipeline_token
 from app.api.schemas.landing_pages import LandingPageCreate, LandingPageRead, LandingPageUpdate
 from app.db.session import get_db
 from app.models import AdObservation, Asset, CaptureRun, LandingPage, Offer, RedirectEvent
