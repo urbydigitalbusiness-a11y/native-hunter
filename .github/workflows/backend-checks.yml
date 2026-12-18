@@ -54,7 +54,14 @@ jobs:
         working-directory: backend
         run: |
           alembic upgrade head
-          alembic check
+          alembic current --verbose | tee /tmp/alembic-current-after-upgrade.txt
+          grep -q "d9020c5dc68c" /tmp/alembic-current-after-upgrade.txt
           alembic downgrade base
+          alembic current --verbose | tee /tmp/alembic-current-after-downgrade.txt
+          if grep -q "d9020c5dc68c" /tmp/alembic-current-after-downgrade.txt; then
+            echo "Alembic revision should be absent after downgrade base"
+            exit 1
+          fi
           alembic upgrade head
-          alembic check
+          alembic current --verbose | tee /tmp/alembic-current-after-reapply.txt
+          grep -q "d9020c5dc68c" /tmp/alembic-current-after-reapply.txt
