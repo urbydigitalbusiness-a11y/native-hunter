@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.api.capture_jobs import router as capture_jobs_router
 from app.api.capture_runs import router as capture_runs_router
+from app.api.landing_pages import router as landing_pages_router
 from app.api.ad_creatives import router as ad_creatives_router
 from app.api.ad_networks import router as ad_networks_router
 from app.api.ad_observations import router as ad_observations_router
@@ -14,7 +15,7 @@ from app.api.routes import router as system_router
 
 app = FastAPI(
     title="Native Ads Intelligence Miner API",
-    version="0.8.0",
+    version="0.9.0",
     description="Competitive intelligence API for native advertising research.",
 )
 
@@ -29,3 +30,4 @@ app.include_router(ad_creatives_router)
 app.include_router(ad_observations_router)
 app.include_router(capture_jobs_router)
 app.include_router(capture_runs_router)
+app.include_router(landing_pages_router)
