@@ -123,12 +123,14 @@ class Ad(UUIDPrimaryKey, Base):
     extra_data: Mapped[dict[str, Any]] = mapped_column("metadata", JSONB, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
-    creatives: Mapped[list[AdCreative]] = relationship(back_populates="ad", passive_deletes=True)
+    creatives: Mapped[list[AdCreative]] = relationship(
+        secondary="native_hunter.ad_creative_assignments",
+        passive_deletes=True,
+    )
 
 class AdCreative(UUIDPrimaryKey, Base):
     __tablename__ = "ad_creatives"
     __table_args__ = (UniqueConstraint("fingerprint", name="uq_ad_creatives_fingerprint"),)
-    ad_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("native_hunter.ads.id", ondelete="RESTRICT"), nullable=False, index=True)
     fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     title: Mapped[str | None] = mapped_column(Text)
     description: Mapped[str | None] = mapped_column(Text)
@@ -141,7 +143,15 @@ class AdCreative(UUIDPrimaryKey, Base):
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     raw_payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
-    ad: Mapped[Ad] = relationship(back_populates="creatives")
+
+class AdCreativeAssignment(Base):
+    __tablename__ = "ad_creative_assignments"
+    __table_args__ = (UniqueConstraint("ad_id", "creative_id", name="uq_ad_creative_assignments_pair"),)
+    ad_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("native_hunter.ads.id", ondelete="RESTRICT"), primary_key=True)
+    creative_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("native_hunter.ad_creatives.id", ondelete="RESTRICT"), primary_key=True)
+    first_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 class CaptureJob(UUIDPrimaryKey, Base):
     __tablename__ = "capture_jobs"
