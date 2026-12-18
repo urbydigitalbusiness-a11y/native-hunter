@@ -142,6 +142,7 @@ class CaptureWorker:
                                 "viewport_width": capture["viewport"]["width"],
                                 "viewport_height": capture["viewport"]["height"],
                                 "evidence_asset_id": screenshot_asset["id"],
+                                "landing_page_id": landing_page_id,
                                 "detection_method": "playwright_dom_selector",
                                 "detection_confidence": 0.65,
                                 "raw_metadata": {
