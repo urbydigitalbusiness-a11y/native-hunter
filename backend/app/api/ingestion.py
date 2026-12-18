@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.ad_observations import AdObservationRead
+from app.api.capture_pipeline import require_pipeline_token
 from app.api.schemas.ingestion import IngestionCreate
 from app.db.session import get_db
 from app.models import (
@@ -55,6 +56,7 @@ async def _existing_ingestion(db: AsyncSession, key: str):
 @router.post("", response_model=dict, status_code=status.HTTP_201_CREATED)
 async def ingest_agent_capture(
     payload: IngestionCreate,
+    _: None = Depends(require_pipeline_token),
     db: AsyncSession = Depends(get_db),
 ):
     key = payload.idempotency_key
