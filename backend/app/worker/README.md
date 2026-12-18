@@ -34,7 +34,8 @@ Optional settings:
 1. Configure `CAPTURE_PIPELINE_TOKEN` on the API service before starting the worker. The API returns HTTP 503 for pipeline calls when this secret is absent.
 2. Configure S3-compatible object storage on the API. The worker uploads page screenshots and HTML evidence through `POST /assets/upload`.
 3. Register active ad networks with names containing `Taboola`, `Outbrain`, and/or `MGID` for the matching DOM detectors to associate observations with network IDs.
-4. Create publisher pages and queued capture jobs before starting the worker.
+4. Set publisher pages to `active`. The worker calls `POST /capture-pipeline/schedule-due` before claiming work; due pages are enqueued automatically using `crawl_frequency_minutes` and `priority`.
+5. Existing queued/running jobs prevent duplicate scheduling for the same publisher page. The scheduler uses row locks with `SKIP LOCKED` so multiple worker replicas can safely schedule concurrently.
 
 ## Muse / remote browser
 

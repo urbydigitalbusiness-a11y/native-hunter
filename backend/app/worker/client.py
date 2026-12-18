@@ -17,6 +17,11 @@ class NativeHunterClient:
     async def close(self) -> None:
         await self.http.aclose()
 
+    async def schedule_due(self, limit: int = 100) -> dict[str, int]:
+        response = await self.http.post("/capture-pipeline/schedule-due", params={"limit": limit})
+        response.raise_for_status()
+        return response.json()
+
     async def claim(self, worker_name: str) -> dict[str, Any] | None:
         response = await self.http.post("/capture-pipeline/claim", json={"worker_name": worker_name})
         response.raise_for_status()
