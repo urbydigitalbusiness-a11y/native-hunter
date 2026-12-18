@@ -61,7 +61,7 @@ class PipelineFinishRequest(BaseModel):
 class PipelineClaimRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    job_id: UUID
+    job_id: UUID | None
     run_id: UUID
     publisher_page_id: UUID
     attempt: int
