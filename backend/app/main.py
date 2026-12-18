@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.api.asset_uploads import router as asset_uploads_router
 from app.api.assets import router as assets_router
 from app.api.capture_jobs import router as capture_jobs_router
 from app.api.capture_runs import router as capture_runs_router
@@ -32,4 +33,5 @@ app.include_router(ad_observations_router)
 app.include_router(capture_jobs_router)
 app.include_router(capture_runs_router)
 app.include_router(landing_pages_router)
+app.include_router(asset_uploads_router)
 app.include_router(assets_router)
