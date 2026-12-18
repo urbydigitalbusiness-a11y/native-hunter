@@ -6,7 +6,7 @@ from app.worker.intelligence import classify_offer_signals
 class OfferSignalClassificationTests(unittest.TestCase):
     def test_detects_finance_cfd_from_creative_and_destination(self):
         result = classify_offer_signals(
-            "Invertí en CFDs desde Mercado Pago",
+            "Invertí en CFDs con pesos argentinos desde Mercado Pago",
             "Conocé cómo operar en los mercados",
             {"title": "Plataforma de trading"},
             "broker.example",
