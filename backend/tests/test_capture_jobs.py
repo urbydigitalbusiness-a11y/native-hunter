@@ -12,6 +12,7 @@ from app.api.capture_jobs import (
     get_capture_job,
     list_capture_jobs,
     update_capture_job,
+    claim_capture_job,
 )
 from app.api.schemas.capture_jobs import CaptureJobCreate, CaptureJobUpdate
 from app.models import CaptureJob, CaptureRun, PublisherPage
@@ -26,6 +27,9 @@ class FakeResult:
 
     def all(self):
         return self.rows
+
+    def scalar_one_or_none(self):
+        return self.rows[0] if self.rows else None
 
 
 class FakeDB:
@@ -151,6 +155,20 @@ class CaptureJobEndpointTests(unittest.IsolatedAsyncioTestCase):
                 limit=50, offset=0, db=FakeDB(),
             )
         self.assertEqual(error.exception.status_code, 422)
+
+
+    async def test_claim_capture_job_atomically_marks_running_and_increments_attempts(self):
+        db = FakeDB(rows=[self.job])
+        result = await claim_capture_job(db)
+        self.assertIs(result, self.job)
+        self.assertEqual(self.job.status, "running")
+        self.assertEqual(self.job.attempts, 1)
+        self.assertEqual(db.commits, 1)
+
+    async def test_claim_returns_none_when_queue_is_empty(self):
+        db = FakeDB()
+        self.assertIsNone(await claim_capture_job(db))
+        self.assertEqual(db.commits, 0)
 
     async def test_get_capture_job(self):
         self.assertIs(await get_capture_job(self.job.id, FakeDB(job=self.job)), self.job)
