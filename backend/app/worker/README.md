@@ -37,6 +37,17 @@ Optional settings:
 4. Set publisher pages to `active`. The worker calls `POST /capture-pipeline/schedule-due` before claiming work; due pages are enqueued automatically using `crawl_frequency_minutes` and `priority`.
 5. Existing queued/running jobs prevent duplicate scheduling for the same publisher page. The scheduler uses row locks with `SKIP LOCKED` so multiple worker replicas can safely schedule concurrently.
 
+## Responsive capture
+
+Each scheduled publisher page is opened twice in the same capture run:
+
+- Desktop: 1440 × 1000 CSS pixels, desktop browsing context.
+- Mobile: 390 × 844 CSS pixels, touch-enabled iPhone-style browser emulation with device scale factor 3.
+
+Each viewport produces its own full-page screenshot and HTML evidence asset. Observations are ingested separately with `device_type`, viewport width/height, and a device-specific idempotency key. This allows the same creative detected in desktop and mobile placements to remain two distinct observations. The creative record itself is deduplicated by the ingestion API's creative fingerprint behavior.
+
+The worker processes desktop first and then mobile sequentially to limit browser and network load. A failure in either viewport currently fails the overall job and lets the capture pipeline retry the page.
+
 ## Creative evidence
 
 - Extracts title and description separately using common title/headline and description/summary DOM patterns, with anchor text as the title fallback.
