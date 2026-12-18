@@ -54,6 +54,7 @@ jobs:
         working-directory: backend
         run: |
           alembic upgrade head
+          alembic check
           python - <<'PY'
           import asyncio
           import os
