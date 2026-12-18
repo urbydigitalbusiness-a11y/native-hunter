@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy import select
@@ -104,7 +105,7 @@ async def upload_asset(
 
 
 @router.get("/{asset_id}/download-url")
-async def get_asset_download_url(asset_id: str, db: AsyncSession = Depends(get_db)) -> dict[str, str | int]:
+async def get_asset_download_url(asset_id: UUID, db: AsyncSession = Depends(get_db)) -> dict[str, str | int]:
     asset = await db.get(Asset, asset_id)
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
