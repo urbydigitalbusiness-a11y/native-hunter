@@ -95,6 +95,16 @@ Identidade lógica/campanha observada, sem duplicar o conteúdo de cada versão.
 
 Um ad pode possuir várias versões em ad_creatives ao longo do tempo.
 
+### 7A. ad_creative_assignments
+Associação N:N entre identidade lógica do anúncio e versões de criativo.
+
+- ad_id FK -> ads
+- creative_id FK -> ad_creatives
+- first_seen_at, last_seen_at, created_at
+- unique (ad_id, creative_id)
+
+Um mesmo criativo pode ser reutilizado por anúncios diferentes sem duplicar o conteúdo.
+
 ### 8. ad_observations
 Cada aparição de um criativo em uma página de publisher. É a tabela central do histórico.
 
@@ -190,7 +200,7 @@ Registro estruturado de decisões e falhas dos workers/agentes, sem segredos.
 - publisher_pages 1:N ad_observations
 - ads 1:N ad_observations
 - ads N:1 advertisers / offers / ad_networks (associações opcionais)
-- ads 1:N ad_creatives (versões)
+- ads N:N ad_creatives por ad_creative_assignments
 - ad_creatives 1:N ad_observations
 - offers 1:N landing_pages
 - landing_pages 1:N redirect_events
