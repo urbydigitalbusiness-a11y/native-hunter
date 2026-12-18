@@ -64,6 +64,13 @@ class OfferCreate(BaseModel):
             raise ValueError("must not be blank")
         return value
 
+    @field_validator("metadata", mode="before")
+    @classmethod
+    def reject_null_metadata(cls, value):
+        if value is None:
+            raise ValueError("must not be null; omit the field to leave it unchanged")
+        return value
+
     @field_validator("country_code")
     @classmethod
     def normalize_country_code(cls, value: str | None) -> str | None:
