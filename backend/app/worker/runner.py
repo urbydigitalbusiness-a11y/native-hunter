@@ -63,7 +63,23 @@ class CaptureWorker:
             )
 
             ingested = 0
+            creative_images_uploaded = 0
             for candidate in capture["candidates"]:
+                image_asset_id = None
+                image_content = candidate.get("image_content")
+                if image_content:
+                    try:
+                        image_asset = await self.client.upload_asset(
+                            "creative_image",
+                            candidate.get("image_filename", "creative.bin"),
+                            candidate["image_content_type"],
+                            image_content,
+                        )
+                        image_asset_id = image_asset["id"]
+                        creative_images_uploaded += 1
+                    except Exception:
+                        logger.warning("Could not upload original creative image for %s", candidate["href"], exc_info=True)
+
                 payload = {
                     "idempotency_key": stable_key(str(job["job_id"]), candidate["href"], candidate["title"]),
                     "ad": {
@@ -73,9 +89,11 @@ class CaptureWorker:
                     "creative": {
                         "title": candidate["title"],
                         "description": candidate.get("description"),
+                        "image_asset_id": image_asset_id,
                         "raw_payload": {
                             "image_url": candidate.get("image_url"),
                             "network_hint": candidate["network_hint"],
+                            "image_download_error": candidate.get("image_download_error"),
                         },
                     },
                     "observation": {
@@ -112,6 +130,7 @@ class CaptureWorker:
                         "http_status": capture["http_status"],
                         "candidate_count": len(capture["candidates"]),
                         "ingested_count": ingested,
+                        "creative_images_uploaded": creative_images_uploaded,
                         "screenshot_asset_id": screenshot_asset["id"],
                         "html_asset_id": html_asset["id"],
                     },
@@ -131,6 +150,7 @@ class CaptureWorker:
                     "html_asset_id": html_asset["id"],
                     "candidate_count": len(capture["candidates"]),
                     "ingested_count": ingested,
+                    "creative_images_uploaded": creative_images_uploaded,
                 },
             )
         except Exception as exc:
@@ -165,16 +185,3 @@ class CaptureWorker:
             except Exception:
                 logger.warning("Heartbeat task ended with an error for run %s", run_id, exc_info=True)
 
-    async def _heartbeat_loop(self, run_id: UUID) -> None:
-        while True:
-            await asyncio.sleep(self.settings.heartbeat_interval_seconds)
-            try:
-                await self.client.heartbeat(
-                    run_id,
-                    self.settings.worker_name,
-                    {"worker": self.settings.worker_name, "heartbeat_at": datetime.now(timezone.utc).isoformat()},
-                )
-            except asyncio.CancelledError:
-                raise
-            except Exception:
-                logger.warning("Heartbeat request failed for run %s; will retry", run_id, exc_info=True)

@@ -32,10 +32,20 @@ Optional settings:
 ## API prerequisites
 
 1. Configure `CAPTURE_PIPELINE_TOKEN` on the API service before starting the worker. The API returns HTTP 503 for pipeline calls when this secret is absent. The same token is required for worker writes to `/assets/upload`, `/ingestion`, and `POST /agent-logs`.
-2. Configure S3-compatible object storage on the API. The worker uploads page screenshots and HTML evidence through `POST /assets/upload`.
+2. Configure S3-compatible object storage on the API. The worker uploads page screenshots, HTML, and original creative images through `POST /assets/upload`.
 3. Register active ad networks with names containing `Taboola`, `Outbrain`, and/or `MGID` for the matching DOM detectors to associate observations with network IDs.
 4. Set publisher pages to `active`. The worker calls `POST /capture-pipeline/schedule-due` before claiming work; due pages are enqueued automatically using `crawl_frequency_minutes` and `priority`.
 5. Existing queued/running jobs prevent duplicate scheduling for the same publisher page. The scheduler uses row locks with `SKIP LOCKED` so multiple worker replicas can safely schedule concurrently.
+
+## Creative evidence
+
+- Extracts title and description separately using common title/headline and description/summary DOM patterns, with anchor text as the title fallback.
+- Resolves regular, lazy-loaded, and `srcset` image URLs.
+- Downloads original creative images only from public HTTP(S) hosts, validates each redirect target, rejects credentials/private or reserved IPs, limits redirects and timeouts, caps downloads at 5 MiB, and verifies MIME type against file signatures.
+- Supports JPEG, PNG, WebP, GIF, and AVIF. SVG and other active/unsupported formats are rejected.
+- Image download/upload is best-effort: a failed creative image does not discard the ad observation. The original URL remains in creative raw payload.
+
+The network guard performs DNS validation before each request/redirect, but DNS can theoretically change between validation and connection. Treat it as a defense-in-depth control, not a substitute for network-level egress restrictions.
 
 ## Muse / remote browser
 
