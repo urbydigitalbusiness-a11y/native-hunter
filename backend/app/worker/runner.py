@@ -24,6 +24,12 @@ class CaptureWorker:
     async def run_forever(self) -> None:
         while True:
             try:
+                try:
+                    scheduling = await self.client.schedule_due()
+                    if scheduling.get("scheduled", 0):
+                        logger.info("Scheduled due publisher pages: %s", scheduling)
+                except Exception:
+                    logger.warning("Could not schedule due publisher pages; will still claim queued jobs", exc_info=True)
                 job = await self.client.claim(self.settings.worker_name)
                 if job is None:
                     await asyncio.sleep(self.settings.poll_interval_seconds)
