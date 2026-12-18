@@ -124,7 +124,7 @@ class Ad(UUIDPrimaryKey, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
     creatives: Mapped[list[AdCreative]] = relationship(
-        secondary="native_hunter.ad_creative_assignments",
+        secondary=lambda: Base.metadata.tables["native_hunter.ad_creative_assignments"],
         passive_deletes=True,
     )
 
