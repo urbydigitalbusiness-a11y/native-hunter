@@ -95,6 +95,36 @@ async def list_capture_jobs(
     return list(result.scalars().all())
 
 
+
+@router.post("/claim", response_model=CaptureJobRead | None)
+async def claim_capture_job(
+    db: AsyncSession = Depends(get_db),
+) -> CaptureJob | None:
+    """Atomically claim the highest-priority due job for a worker."""
+    from datetime import timezone
+
+    now = datetime.now(timezone.utc)
+    statement = (
+        select(CaptureJob)
+        .where(
+            CaptureJob.status == "queued",
+            CaptureJob.scheduled_at <= now,
+            CaptureJob.attempts < CaptureJob.max_attempts,
+        )
+        .order_by(CaptureJob.priority.desc(), CaptureJob.scheduled_at.asc())
+        .limit(1)
+        .with_for_update(skip_locked=True)
+    )
+    result = await db.execute(statement)
+    job = result.scalar_one_or_none()
+    if job is None:
+        return None
+    job.status = "running"
+    job.attempts += 1
+    await db.commit()
+    await db.refresh(job)
+    return job
+
 @router.get("/{job_id}", response_model=CaptureJobRead)
 async def get_capture_job(
     job_id: UUID,
