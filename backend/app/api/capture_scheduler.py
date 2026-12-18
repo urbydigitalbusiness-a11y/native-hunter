@@ -45,6 +45,8 @@ async def schedule_due_pages(
             .limit(1)
         )
         if active_job is not None:
+            # Avoid repeatedly selecting this due page ahead of other pages.
+            page.next_visit_at = now + timedelta(minutes=page.crawl_frequency_minutes)
             skipped += 1
             continue
 
