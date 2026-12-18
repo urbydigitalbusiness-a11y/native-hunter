@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
@@ -36,7 +37,7 @@ async def dashboard_summary(db: AsyncSession = Depends(get_db)) -> dict[str, int
 async def dashboard_ad_library(
     search: str | None = Query(default=None, min_length=1, max_length=255),
     country_code: str | None = Query(default=None, min_length=2, max_length=2, pattern=r"^[A-Za-z]{2}$"),
-    network_id: str | None = Query(default=None, min_length=1, max_length=36),
+    network_id: UUID | None = None,
     device_type: str | None = Query(default=None, min_length=1, max_length=30),
     domain: str | None = Query(default=None, min_length=1, max_length=255),
     observed_from: datetime | None = None,
