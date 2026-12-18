@@ -184,6 +184,7 @@ class BrowserCapture:
                 unique[(candidate["href"], candidate["title"])] = candidate
 
             for candidate in unique.values():
+                candidate["destination"] = await self.inspect_destination(context, candidate["href"])
                 image_url = candidate.get("image_url")
                 if not image_url:
                     continue
