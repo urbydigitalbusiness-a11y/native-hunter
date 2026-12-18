@@ -23,7 +23,7 @@ def normalize_domain(value: str | None) -> str | None:
         parsed = urlsplit(candidate)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise ValueError
-        if parsed.username is not None or parsed.password is not None:
+        if parsed.username is not None or parsed.password is not None or parsed.port is not None:
             raise ValueError
         if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
             raise ValueError
@@ -46,7 +46,7 @@ class OfferCreate(BaseModel):
     vertical: str | None = Field(default=None, max_length=120)
     subvertical: str | None = Field(default=None, max_length=120)
     product_type: str | None = Field(default=None, max_length=120)
-    country_code: str | None = Field(default=None, min_length=2, max_length=2)
+    country_code: str | None = Field(default=None, min_length=2, max_length=2, pattern=r"^[A-Za-z]{2}$")
     funnel_type: str | None = Field(default=None, max_length=100)
     angle: str | None = None
     promise: str | None = None
