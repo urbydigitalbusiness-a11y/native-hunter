@@ -85,6 +85,63 @@ class BrowserCapture:
         if self.playwright:
             await self.playwright.stop()
 
+    async def inspect_destination(self, context, url: str) -> dict[str, Any]:
+        """Inspect an ad destination without interacting with page controls or submitting forms."""
+        result: dict[str, Any] = {"original_url": url, "inspection_status": "unavailable"}
+        if not await _is_public_http_url(url):
+            result["inspection_status"] = "blocked_unsafe_url"
+            return result
+        page = await context.new_page()
+        try:
+            page.set_default_navigation_timeout(min(self.navigation_timeout_ms, 15000))
+            response = await page.goto(url, wait_until="domcontentloaded")
+            final_url = page.url
+            if not await _is_public_http_url(final_url):
+                result["inspection_status"] = "blocked_unsafe_redirect"
+                return result
+            metadata = await page.evaluate("""() => {
+                const meta = (selector) => document.querySelector(selector)?.content?.trim() || null;
+                return {
+                    title: document.title?.trim() || null,
+                    description: meta('meta[name="description"]'),
+                    og_title: meta('meta[property="og:title"]'),
+                    og_description: meta('meta[property="og:description"]'),
+                    canonical_url: document.querySelector('link[rel~="canonical"]')?.href || null
+                };
+            }""")
+            final_host = urlsplit(final_url).hostname
+            canonical_url = metadata.get("canonical_url")
+            if canonical_url:
+                canonical_parts = urlsplit(canonical_url)
+                if (
+                    canonical_parts.scheme not in {"http", "https"}
+                    or canonical_parts.hostname != final_host
+                    or not await _is_public_http_url(canonical_url)
+                ):
+                    canonical_url = None
+            result.update({
+                "final_url": final_url,
+                "normalized_final_url": canonical_url or final_url.split("#", 1)[0],
+                "domain": final_host,
+                "http_status": response.status if response else None,
+                "content_type": response.headers.get("content-type", "").split(";")[0] if response else None,
+                "inspection_status": "inspected",
+                "metadata": {
+                    "title": metadata.get("title"),
+                    "description": metadata.get("description"),
+                    "og_title": metadata.get("og_title"),
+                    "og_description": metadata.get("og_description"),
+                    "canonical_url": canonical_url,
+                },
+            })
+            return result
+        except Exception as exc:
+            result["inspection_status"] = "inspection_failed"
+            result["error_type"] = type(exc).__name__
+            return result
+        finally:
+            await page.close()
+
     async def capture(
         self, url: str, networks: list[dict[str, Any]], device_type: str = "desktop"
     ) -> dict[str, Any]:
