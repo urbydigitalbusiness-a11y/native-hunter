@@ -54,14 +54,71 @@ jobs:
         working-directory: backend
         run: |
           alembic upgrade head
-          alembic current --verbose | tee /tmp/alembic-current-after-upgrade.txt
-          grep -q "d9020c5dc68c" /tmp/alembic-current-after-upgrade.txt
+          python - <<'PY'
+          import asyncio
+          import os
+          import asyncpg
+
+          async def main():
+              url = os.environ["DATABASE_URL"].replace(
+                  "postgresql+asyncpg://", "postgresql://", 1
+              )
+              conn = await asyncpg.connect(url)
+              try:
+                  revision = await conn.fetchval(
+                      "SELECT version_num FROM native_hunter.alembic_version"
+                  )
+                  assert revision == "d9020c5dc68c", (
+                      f"Expected d9020c5dc68c after upgrade, got {revision!r}"
+                  )
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
           alembic downgrade base
-          alembic current --verbose | tee /tmp/alembic-current-after-downgrade.txt
-          if grep -q "d9020c5dc68c" /tmp/alembic-current-after-downgrade.txt; then
-            echo "Alembic revision should be absent after downgrade base"
-            exit 1
-          fi
+          python - <<'PY'
+          import asyncio
+          import os
+          import asyncpg
+
+          async def main():
+              url = os.environ["DATABASE_URL"].replace(
+                  "postgresql+asyncpg://", "postgresql://", 1
+              )
+              conn = await asyncpg.connect(url)
+              try:
+                  revision = await conn.fetchval(
+                      "SELECT version_num FROM native_hunter.alembic_version"
+                  )
+                  assert revision is None, (
+                      f"Expected no applied revision after downgrade, got {revision!r}"
+                  )
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
           alembic upgrade head
-          alembic current --verbose | tee /tmp/alembic-current-after-reapply.txt
-          grep -q "d9020c5dc68c" /tmp/alembic-current-after-reapply.txt
+          python - <<'PY'
+          import asyncio
+          import os
+          import asyncpg
+
+          async def main():
+              url = os.environ["DATABASE_URL"].replace(
+                  "postgresql+asyncpg://", "postgresql://", 1
+              )
+              conn = await asyncpg.connect(url)
+              try:
+                  revision = await conn.fetchval(
+                      "SELECT version_num FROM native_hunter.alembic_version"
+                  )
+                  assert revision == "d9020c5dc68c", (
+                      f"Expected d9020c5dc68c after reapply, got {revision!r}"
+                  )
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          PY
