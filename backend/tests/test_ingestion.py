@@ -56,7 +56,7 @@ class FakeDB:
     async def flush(self):
         self.flushes += 1
         for item in self.added:
-            if not hasattr(item, "id"):
+            if getattr(item, "id", None) is None:
                 item.id = uuid4()
 
     async def commit(self):
