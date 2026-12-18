@@ -66,7 +66,7 @@ class CaptureSchedulerTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result, {"scheduled": 0, "skipped_active": 1, "checked": 1})
         self.assertEqual(db.added, [])
-        self.assertIsNone(page.next_visit_at)
+        self.assertGreater(page.next_visit_at, datetime.now(timezone.utc))
         db.commit.assert_awaited_once()
 
 
