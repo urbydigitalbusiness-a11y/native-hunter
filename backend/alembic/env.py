@@ -17,6 +17,14 @@ target_metadata = Base.metadata
 SCHEMA = "native_hunter"
 
 
+def include_name(name, type_, parent_names):
+    # Autogenerate must inspect only our application schema. In particular,
+    # never propose changes to the existing public schema.
+    if type_ == "schema":
+        return name == SCHEMA
+    return True
+
+
 def database_url() -> str:
     url = make_url(get_settings().database_url)
     if url.drivername in {"postgres", "postgresql", "postgresql+psycopg", "postgresql+psycopg2"}:
@@ -46,6 +54,7 @@ def do_run_migrations(connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         include_schemas=True,
+        include_name=include_name,
         version_table_schema=SCHEMA,
         compare_type=True,
         compare_server_default=True,
