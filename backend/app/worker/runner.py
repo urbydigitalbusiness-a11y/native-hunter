@@ -59,7 +59,7 @@ class CaptureWorker:
             ingested = 0
             for candidate in capture["candidates"]:
                 payload = {
-                    "idempotency_key": stable_key(str(run_id), candidate["href"], candidate["title"]),
+                    "idempotency_key": stable_key(str(job["job_id"]), candidate["href"], candidate["title"]),
                     "ad": {
                         "external_id": "browser:" + stable_key(candidate["network_id"], candidate["href"]),
                         "metadata": {"detected_network": candidate["network_hint"]},
@@ -94,21 +94,24 @@ class CaptureWorker:
                 await self.client.ingest(payload)
                 ingested += 1
 
-            await self.client.log(
-                run_id,
-                self.settings.worker_name,
-                "info",
-                "page_capture_completed",
-                "Publisher page captured and candidate native ads processed.",
-                {
-                    "final_url": capture["final_url"],
-                    "http_status": capture["http_status"],
-                    "candidate_count": len(capture["candidates"]),
-                    "ingested_count": ingested,
-                    "screenshot_asset_id": screenshot_asset["id"],
-                    "html_asset_id": html_asset["id"],
-                },
-            )
+            try:
+                await self.client.log(
+                    run_id,
+                    self.settings.worker_name,
+                    "info",
+                    "page_capture_completed",
+                    "Publisher page captured and candidate native ads processed.",
+                    {
+                        "final_url": capture["final_url"],
+                        "http_status": capture["http_status"],
+                        "candidate_count": len(capture["candidates"]),
+                        "ingested_count": ingested,
+                        "screenshot_asset_id": screenshot_asset["id"],
+                        "html_asset_id": html_asset["id"],
+                    },
+                )
+            except Exception:
+                logger.warning("Could not write success log for run %s", run_id, exc_info=True)
             await self.client.finish(
                 run_id,
                 self.settings.worker_name,
@@ -127,14 +130,17 @@ class CaptureWorker:
         except Exception as exc:
             logger.exception("Capture job failed: %s", run_id)
             try:
-                await self.client.log(
-                    run_id,
-                    self.settings.worker_name,
-                    "error",
-                    "page_capture_failed",
-                    str(exc)[:4000],
-                    {"error_type": type(exc).__name__},
-                )
+                try:
+                    await self.client.log(
+                        run_id,
+                        self.settings.worker_name,
+                        "error",
+                        "page_capture_failed",
+                        str(exc)[:4000],
+                        {"error_type": type(exc).__name__},
+                    )
+                except Exception:
+                    logger.warning("Could not write failure log for run %s", run_id, exc_info=True)
                 await self.client.finish(
                     run_id,
                     self.settings.worker_name,
@@ -150,12 +156,19 @@ class CaptureWorker:
                 await heartbeat_task
             except asyncio.CancelledError:
                 pass
+            except Exception:
+                logger.warning("Heartbeat task ended with an error for run %s", run_id, exc_info=True)
 
     async def _heartbeat_loop(self, run_id: UUID) -> None:
         while True:
             await asyncio.sleep(self.settings.heartbeat_interval_seconds)
-            await self.client.heartbeat(
-                run_id,
-                self.settings.worker_name,
-                {"worker": self.settings.worker_name, "heartbeat_at": datetime.now(timezone.utc).isoformat()},
-            )
+            try:
+                await self.client.heartbeat(
+                    run_id,
+                    self.settings.worker_name,
+                    {"worker": self.settings.worker_name, "heartbeat_at": datetime.now(timezone.utc).isoformat()},
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.warning("Heartbeat request failed for run %s; will retry", run_id, exc_info=True)
