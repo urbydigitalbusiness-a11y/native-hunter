@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app.api.ad_networks import router as ad_networks_router
+from app.api.advertisers import router as advertisers_router
 from app.api.offers import router as offers_router
 from app.api.publishers import router as publishers_router
 from app.api.publisher_pages import router as publisher_pages_router
@@ -17,3 +18,4 @@ app.include_router(publishers_router)
 app.include_router(publisher_pages_router)
 app.include_router(ad_networks_router)
 app.include_router(offers_router)
+app.include_router(advertisers_router)
