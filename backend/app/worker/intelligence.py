@@ -61,7 +61,7 @@ def classify_offer_signals(
             angle = candidate
             break
 
-    country_code = "AR" if any(term in text for term in ("argentina", "argentino", "argentina", "ars", "pesos argentinos")) else None
+    country_code = "AR" if any(term in text for term in ("argentina", "argentino", "pesos argentinos")) or re.search(r"\\bars\\b", text) else None
     total_hits = sum(hits for _, hits in matches)
     confidence = 0.0
     if subvertical:
