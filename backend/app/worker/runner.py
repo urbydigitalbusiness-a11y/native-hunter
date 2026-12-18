@@ -148,6 +148,11 @@ class CaptureWorker:
                                 "raw_metadata": {
                                     "candidate_url": candidate["href"],
                                     "network_hint": candidate["network_hint"],
+                                    "destination": {
+                                        key: value for key, value in destination.items()
+                                        if key != "metadata"
+                                    },
+                                    "destination_metadata": destination.get("metadata") or {},
                                     "html_asset_id": html_asset["id"],
                                 },
                             },
