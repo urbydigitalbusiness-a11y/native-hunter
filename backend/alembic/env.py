@@ -50,6 +50,10 @@ def do_run_migrations(connection) -> None:
     # The Alembic version table also lives in the application schema.
     # Create only the dedicated schema; never target public.
     connection.execute(text('CREATE SCHEMA IF NOT EXISTS "native_hunter"'))
+    # Commit schema bootstrap before Alembic opens its migration transaction.
+    # Otherwise the implicit transaction from CREATE SCHEMA can interfere
+    # with creation/update of the version table on some SQLAlchemy/Alembic versions.
+    connection.commit()
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
