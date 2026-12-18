@@ -11,8 +11,8 @@ import httpx
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_REDIRECTS = 3
 ALLOWED_IMAGE_TYPES = {
-    "image/jpeg": ("jpg", lambda b: b.startswith(b"\\xff\\xd8\\xff")),
-    "image/png": ("png", lambda b: b.startswith(b"\\x89PNG\\r\\n\\x1a\\n")),
+    "image/jpeg": ("jpg", lambda b: b.startswith(b"\xff\xd8\xff")),
+    "image/png": ("png", lambda b: b.startswith(b"\x89PNG\r\n\x1a\n")),
     "image/webp": ("webp", lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
     "image/gif": ("gif", lambda b: b.startswith((b"GIF87a", b"GIF89a"))),
     "image/avif": ("avif", lambda b: len(b) >= 12 and b[4:8] == b"ftyp" and b[8:12] in (b"avif", b"avis")),
