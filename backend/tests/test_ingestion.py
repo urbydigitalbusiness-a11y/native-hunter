@@ -60,13 +60,19 @@ class FakeDB:
                 item.id = uuid4()
 
     async def commit(self):
+        # Simulate SQLAlchemy's commit-time flush and database-generated defaults.
         self.commits += 1
+        await self.flush()
 
     async def rollback(self):
         self.rollbacks += 1
 
     async def refresh(self, item):
-        return None
+        if isinstance(item, AdObservation):
+            if item.id is None:
+                item.id = uuid4()
+            if item.created_at is None:
+                item.created_at = datetime.now(timezone.utc)
 
 
 class IngestionSchemaTests(unittest.TestCase):
