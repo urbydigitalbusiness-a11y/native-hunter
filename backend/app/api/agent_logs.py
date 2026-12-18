@@ -14,10 +14,9 @@ from app.models import AgentLog, CaptureRun
 router = APIRouter(prefix="/agent-logs", tags=["agent-logs"])
 
 
-@router.post("", response_model=AgentLogRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=AgentLogRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_pipeline_token)])
 async def create_agent_log(
     payload: AgentLogCreate,
-    _: None = Depends(require_pipeline_token),
     db: AsyncSession = Depends(get_db),
 ) -> AgentLog:
     data = payload.model_dump()
