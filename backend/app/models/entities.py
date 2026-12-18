@@ -146,6 +146,7 @@ class AdCreative(UUIDPrimaryKey, Base):
 
 class AdCreativeAssignment(Base):
     __tablename__ = "ad_creative_assignments"
+    __table_args__ = (Index("ix_ad_creative_assignments_creative_id", "creative_id"),)
     ad_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("native_hunter.ads.id", ondelete="RESTRICT"), primary_key=True)
     creative_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("native_hunter.ad_creatives.id", ondelete="RESTRICT"), primary_key=True)
     first_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
