@@ -53,10 +53,9 @@ async def _existing_ingestion(db: AsyncSession, key: str):
     return result.scalars().first()
 
 
-@router.post("", response_model=dict, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=dict, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_pipeline_token)])
 async def ingest_agent_capture(
     payload: IngestionCreate,
-    _: None = Depends(require_pipeline_token),
     db: AsyncSession = Depends(get_db),
 ):
     key = payload.idempotency_key
