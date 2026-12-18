@@ -1,19 +1,17 @@
 # Database migrations
 
-The Alembic environment is configured to use the async PostgreSQL URL from `DATABASE_URL`, import the complete SQLAlchemy metadata, and keep the Alembic version table and application objects in the `native_hunter` schema.
+The Alembic environment reads the async PostgreSQL URL from `DATABASE_URL`. The Alembic version table and all application tables live in the dedicated `native_hunter` schema.
 
-## Generate the first revision safely
+## Migration policy
 
-Do this against a disposable/isolated PostgreSQL database, not the production database:
+- Historical revisions are immutable snapshots. The initial revision uses explicit, schema-qualified SQL DDL and does not import the current ORM models.
+- Future model changes must be represented by new Alembic revisions.
+- Generate and test revisions only against a disposable or isolated PostgreSQL database, never production.
+- Review generated SQL to ensure it affects only `native_hunter`; do not alter objects in `public`.
 
-```bash
-cd backend
-alembic revision --autogenerate -m "initial native hunter schema"
-```
+## Validate migrations
 
-Review the generated revision carefully. It must create only objects in `native_hunter`, include all expected foreign keys and indexes, and must not drop or alter objects in `public`.
-
-Then test both directions against the disposable database:
+Run from `backend` against a disposable database configured through `DATABASE_URL`:
 
 ```bash
 alembic upgrade head
@@ -21,8 +19,6 @@ alembic downgrade base
 alembic upgrade head
 ```
 
-Only after reviewing the generated SQL and verifying the isolated test should the migration be committed. Production migration execution is a separate, explicitly approved operation after a backup and schema inventory.
+The GitHub Actions workflow performs this upgrade/downgrade/re-upgrade cycle on a disposable PostgreSQL 16 service and verifies the expected revision and schema objects.
 
-## Important
-
-No migration is intentionally committed yet. A no-op revision would make `alembic upgrade head` appear successful while creating no tables, and a metadata-driven migration would not be a stable historical snapshot. Generate and review a concrete autogenerate revision using an isolated PostgreSQL instance before deploying it.
+Production migration execution is a separate operation and requires an explicit approval, a verified backup, and a schema inventory. The application deployment does not run migrations automatically.
