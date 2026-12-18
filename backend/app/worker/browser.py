@@ -54,7 +54,12 @@ class BrowserCapture:
             request_url = route.request.url
             try:
                 parsed = urlsplit(request_url)
-                if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+                if (
+                    parsed.scheme not in {"http", "https"}
+                    or not parsed.hostname
+                    or parsed.username is not None
+                    or parsed.password is not None
+                ):
                     await route.abort()
                     return
                 host = parsed.hostname
@@ -66,11 +71,7 @@ class BrowserCapture:
                         0, socket.SOCK_STREAM,
                     )
                     addresses = [ipaddress.ip_address(record[4][0]) for record in records]
-                if any(
-                    address.is_private or address.is_loopback or address.is_link_local
-                    or address.is_multicast or address.is_reserved or address.is_unspecified
-                    for address in addresses
-                ):
+                if any(not address.is_global for address in addresses):
                     await route.abort()
                     return
             except Exception:
