@@ -72,6 +72,29 @@ class CaptureWorker:
                     )
                     device_ingested = 0
                     for candidate in capture["candidates"]:
+                        destination = candidate.get("destination") or {}
+                        landing_page_id = None
+                        if destination.get("inspection_status") == "inspected":
+                            try:
+                                landing_page = await self.client.resolve_landing_page({
+                                    "original_url": destination["original_url"],
+                                    "final_url": destination["final_url"],
+                                    "normalized_final_url": destination["normalized_final_url"],
+                                    "domain": destination["domain"],
+                                    "http_status": destination.get("http_status"),
+                                    "content_type": destination.get("content_type"),
+                                    "first_captured_at": capture["captured_at"],
+                                    "last_captured_at": capture["captured_at"],
+                                    "inspection_status": "inspected",
+                                    "metadata": destination.get("metadata") or {},
+                                })
+                                landing_page_id = landing_page["id"]
+                            except Exception:
+                                logger.warning(
+                                    "Could not persist landing page for %s",
+                                    candidate["href"],
+                                    exc_info=True,
+                                )
                         image_asset_id = None
                         image_content = candidate.get("image_content")
                         if image_content:
