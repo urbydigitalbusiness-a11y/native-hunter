@@ -64,3 +64,15 @@
 3. Captura: Playwright, detector, imagens e screenshots.
 4. Inteligência: classificação, landing pages, deduplicação e score.
 5. Operação: filas, métricas, alertas, logs e execução contínua.
+
+
+## PostgreSQL connection on Coolify
+
+- Use the dedicated `native_hunter_app` role and the existing `knj_felipe_thewolf` database.
+- The role's default search path is configured as `native_hunter, public`; keep application objects in the `native_hunter` schema.
+- If the application is deployed to the same Coolify server and Docker destination/network as PostgreSQL, prefer the generated **Internal URL**. It avoids exposing database traffic publicly.
+- If the app is outside that private network, use the generated **Public URL** only with the server/provider firewall restricted to the application's known egress IPs.
+- Coolify's PostgreSQL `verify-full` mode validates the CA and hostname. Mount the Coolify CA into the application container at `/etc/ssl/certs/coolify-ca.crt`; on the database server the source commonly is `/data/coolify/ssl/coolify-ca.crt`.
+- For the async SQLAlchemy driver, use the `postgresql+asyncpg` scheme and asyncpg's SSL URI options. Never disable certificate verification silently.
+- Store `DATABASE_URL` as a Coolify runtime secret, not in this repository. URL-encode reserved characters in the password if assembling a DSN manually.
+- Do not run migrations until a successful read-only connection test and a schema inventory have been completed.
