@@ -114,7 +114,7 @@ class AdNetworkEndpointTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_list_networks(self):
         db = FakeDB(rows=[self.network])
-        result = await list_ad_networks(db=db)
+        result = await list_ad_networks(None, None, 50, 0, db)
         self.assertEqual(result, [self.network])
         self.assertIsNotNone(db.last_statement)
 
