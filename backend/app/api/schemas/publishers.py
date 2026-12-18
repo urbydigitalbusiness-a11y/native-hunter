@@ -36,7 +36,7 @@ class PublisherCreate(BaseModel):
             raise ValueError("must be a valid hostname")
         return value
 
-    @field_validator("country_code")
+    @field_validator("country_code", mode="before")
     @classmethod
     def normalize_country_code(cls, value: str) -> str:
         value = value.strip().upper()
