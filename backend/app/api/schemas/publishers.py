@@ -39,6 +39,8 @@ class PublisherCreate(BaseModel):
     @field_validator("country_code", mode="before")
     @classmethod
     def normalize_country_code(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("must be a two-letter country code")
         value = value.strip().upper()
         if len(value) != 2 or not value.isalpha():
             raise ValueError("must be a two-letter country code")
@@ -46,6 +48,8 @@ class PublisherCreate(BaseModel):
 
 
 class PublisherUpdate(BaseModel):
+    # None defaults allow omitted fields; explicit nulls for non-null DB
+    # columns are rejected by the validators below.
     name: str | None = Field(default=None, min_length=1, max_length=200)
     domain: str | None = Field(default=None, min_length=3, max_length=255)
     country_code: str | None = Field(default=None, min_length=2, max_length=2)
@@ -53,6 +57,13 @@ class PublisherUpdate(BaseModel):
     monitoring_status: MonitoringStatus | None = None
     priority: int | None = Field(default=None, ge=1, le=5)
     notes: str | None = None
+
+    @field_validator("name", "domain", "country_code", "monitoring_status", "priority", mode="before")
+    @classmethod
+    def reject_null_for_required_columns(cls, value):
+        if value is None:
+            raise ValueError("must not be null; omit the field to leave it unchanged")
+        return value
 
     @field_validator("name", "domain")
     @classmethod
@@ -75,11 +86,13 @@ class PublisherUpdate(BaseModel):
             raise ValueError("must be a valid hostname")
         return value
 
-    @field_validator("country_code")
+    @field_validator("country_code", mode="before")
     @classmethod
     def normalize_optional_country_code(cls, value: str | None) -> str | None:
         if value is None:
             return value
+        if not isinstance(value, str):
+            raise ValueError("must be a two-letter country code")
         value = value.strip().upper()
         if len(value) != 2 or not value.isalpha():
             raise ValueError("must be a two-letter country code")
