@@ -142,7 +142,7 @@ class PublisherPageEndpointTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_list_returns_pages_for_publisher(self):
         db = FakeDB(publisher=self.publisher, rows=[self.page])
-        result = await list_publisher_pages(self.publisher.id, db=db)
+        result = await list_publisher_pages(self.publisher.id, None, None, 50, 0, db)
         self.assertEqual(result, [self.page])
         self.assertIsNotNone(db.last_statement)
 
