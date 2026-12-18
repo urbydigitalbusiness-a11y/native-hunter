@@ -37,9 +37,8 @@ ALLOWED_CONTENT_TYPES = {
 }
 
 
-@router.post("/upload", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
+@router.post("/upload", response_model=AssetRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_pipeline_token)])
 async def upload_asset(
-    _: None = Depends(require_pipeline_token),
     asset_type: str = Form(min_length=1, max_length=40),
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
