@@ -330,7 +330,7 @@ def upgrade() -> None:
         ("ix_native_hunter_landing_pages_offer_id", "landing_pages", "offer_id"),
         ("ix_native_hunter_landing_pages_domain", "landing_pages", "domain"),
         ("ix_native_hunter_landing_pages_latest_content_hash", "landing_pages", "latest_content_hash"),
-        ("ix_native_hunter_landing_pages_normalized_final_url", "landing_pages", "normalized_final_url"),
+        ("ix_landing_pages_normalized_final_url", "landing_pages", "normalized_final_url"),
         ("ix_native_hunter_ads_advertiser_id", "ads", "advertiser_id"),
         ("ix_native_hunter_ads_offer_id", "ads", "offer_id"),
         ("ix_native_hunter_ads_network_id", "ads", "network_id"),
