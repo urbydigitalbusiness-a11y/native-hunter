@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta, timezone
+import secrets
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,10 +15,23 @@ from app.api.schemas.capture_pipeline import (
     PipelineHeartbeatRequest,
     PipelineRecoveryRead,
 )
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import CaptureJob, CaptureRun
 
-router = APIRouter(prefix="/capture-pipeline", tags=["capture-pipeline"])
+async def require_pipeline_token(x_pipeline_token: str | None = Header(default=None)) -> None:
+    expected = get_settings().capture_pipeline_token
+    if not expected:
+        raise HTTPException(status_code=503, detail="Capture pipeline token is not configured.")
+    if not x_pipeline_token or not secrets.compare_digest(x_pipeline_token, expected):
+        raise HTTPException(status_code=401, detail="Invalid capture pipeline token.")
+
+
+router = APIRouter(
+    prefix="/capture-pipeline",
+    tags=["capture-pipeline"],
+    dependencies=[Depends(require_pipeline_token)],
+)
 
 DEFAULT_LEASE_SECONDS = 900
 BASE_RETRY_DELAY_SECONDS = 60
