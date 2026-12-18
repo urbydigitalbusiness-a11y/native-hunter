@@ -8,6 +8,7 @@ from app.api.capture_jobs import router as capture_jobs_router
 from app.api.capture_runs import router as capture_runs_router
 from app.api.capture_pipeline import router as capture_pipeline_router
 from app.api.capture_scheduler import router as capture_scheduler_router
+from app.api.dashboard import router as dashboard_router
 from app.api.landing_pages import router as landing_pages_router
 from app.api.ad_creatives import router as ad_creatives_router
 from app.api.ad_networks import router as ad_networks_router
@@ -26,6 +27,7 @@ app = FastAPI(
 )
 
 app.include_router(system_router)
+app.include_router(dashboard_router)
 app.include_router(agent_logs_router)
 app.include_router(ingestion_router)
 app.include_router(publishers_router)
