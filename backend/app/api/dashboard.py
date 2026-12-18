@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.models import (
-    Ad, AdCreative, AdNetwork, AdObservation, AdCreativeAssignment,
+    Ad, AdCreative, AdNetwork, AdObservation,
     Advertiser, Asset, LandingPage, Offer, Publisher,
 )
 
