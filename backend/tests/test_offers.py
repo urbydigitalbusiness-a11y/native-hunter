@@ -85,6 +85,10 @@ class OfferSchemaTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             OfferCreate(name="Offer", country_code="1!")
 
+    def test_update_rejects_invalid_country_code(self):
+        with self.assertRaises(ValidationError):
+            OfferUpdate(country_code="1!")
+
     def test_create_rejects_confidence_outside_range(self):
         with self.assertRaises(ValidationError):
             OfferCreate(name="Offer", classification_confidence="1.2")
