@@ -71,7 +71,7 @@ async def upload_asset(
 
     sha256 = digest.hexdigest()
     existing = await db.scalar(select(Asset).where(Asset.sha256 == sha256))
-    if existing is not None:
+    if existing is not None and existing.storage_provider == "s3" and existing.storage_key:
         return existing
 
     key = object_key_for_sha256(sha256)
@@ -85,16 +85,27 @@ async def upload_asset(
     except (ObjectStorageNotConfigured, ObjectStorageError) as exc:
         raise HTTPException(status_code=502, detail="Asset storage operation failed.") from exc
 
-    asset = Asset(
-        asset_type=asset_type.strip().lower(),
-        storage_provider="s3",
-        storage_key=key,
-        mime_type=content_type,
-        file_size_bytes=total_size,
-        sha256=sha256,
-        extra_data={"original_filename": file.filename or "upload"},
-    )
-    db.add(asset)
+    if existing is not None:
+        asset = existing
+        asset.storage_provider = "s3"
+        asset.storage_key = key
+        asset.mime_type = content_type
+        asset.file_size_bytes = total_size
+        asset.extra_data = {
+            **(asset.extra_data or {}),
+            "original_filename": file.filename or "upload",
+        }
+    else:
+        asset = Asset(
+            asset_type=asset_type.strip().lower(),
+            storage_provider="s3",
+            storage_key=key,
+            mime_type=content_type,
+            file_size_bytes=total_size,
+            sha256=sha256,
+            extra_data={"original_filename": file.filename or "upload"},
+        )
+        db.add(asset)
     try:
         await db.commit()
     except IntegrityError as exc:
