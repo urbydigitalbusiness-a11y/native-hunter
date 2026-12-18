@@ -146,7 +146,9 @@ class AdObservationEndpointTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_list_observations(self):
         db = FakeDB(rows=[self.observation])
-        result = await list_ad_observations(db=db)
+        result = await list_ad_observations(
+            device_type=None, detection_method=None, limit=50, offset=0, db=db,
+        )
         self.assertEqual(result, [self.observation])
         self.assertIsNotNone(db.last_statement)
 
@@ -155,6 +157,7 @@ class AdObservationEndpointTests(unittest.IsolatedAsyncioTestCase):
             await list_ad_observations(
                 observed_from=datetime(2026, 1, 2, tzinfo=timezone.utc),
                 observed_to=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                device_type=None, detection_method=None, limit=50, offset=0,
                 db=FakeDB(),
             )
         self.assertEqual(error.exception.status_code, 422)
