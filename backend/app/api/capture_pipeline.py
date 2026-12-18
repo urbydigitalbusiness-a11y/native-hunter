@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,7 +19,7 @@ from app.models import CaptureJob, CaptureRun
 
 router = APIRouter(prefix="/capture-pipeline", tags=["capture-pipeline"])
 
-DEFAULT_LEASE_SECONDS = 300
+DEFAULT_LEASE_SECONDS = 900
 BASE_RETRY_DELAY_SECONDS = 60
 MAX_RETRY_DELAY_SECONDS = 3600
 
@@ -47,7 +47,7 @@ def _assert_worker(run: CaptureRun, worker_name: str) -> None:
         raise HTTPException(status_code=409, detail="Capture run is owned by another worker.")
 
 
-@router.post("/claim", response_model=PipelineClaimRead)
+@router.post("/claim", response_model=PipelineClaimRead | None)
 async def claim_next_job(
     payload: PipelineClaimRequest,
     db: AsyncSession = Depends(get_db),
@@ -170,7 +170,7 @@ async def finish_run(
 
     await db.commit()
     return PipelineFinishRead(
-        job_id=job.id if job else UUID(int=0),
+        job_id=job.id if job else None,
         run_id=run.id,
         run_status=run.status,
         job_status=job.status if job else run.status,
@@ -188,7 +188,16 @@ async def recover_expired_runs(
     cutoff = now - timedelta(seconds=lease_timeout_seconds)
     result = await db.execute(
         select(CaptureRun)
-        .where(CaptureRun.status == "running")
+        .where(
+            CaptureRun.status == "running",
+            or_(
+                CaptureRun.result_metadata["heartbeat_at"].as_string() <= cutoff.isoformat(),
+                and_(
+                    CaptureRun.result_metadata["heartbeat_at"].as_string().is_(None),
+                    CaptureRun.started_at <= cutoff,
+                ),
+            ),
+        )
         .order_by(CaptureRun.started_at.asc())
         .limit(limit)
         .with_for_update(skip_locked=True)
@@ -197,8 +206,6 @@ async def recover_expired_runs(
     recovered = requeued = failed = 0
 
     for run in runs:
-        if _heartbeat_at(run) > cutoff:
-            continue
         run.status = "failed"
         run.finished_at = now
         run.error_code = "WORKER_LEASE_EXPIRED"
