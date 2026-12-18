@@ -75,3 +75,10 @@ This implementation is a Playwright worker. It can connect to a remote Chromium 
 ## Detection scope
 
 The first detector recognizes common Taboola, Outbrain, and MGID DOM markers. It is heuristic and should be tuned against real publisher-page captures. A page capture is still stored even when no supported placement is detected. Each ingested observation references the page screenshot as evidence; the full HTML snapshot is stored as a separate asset.
+
+
+## Offer intelligence hints
+
+For each captured creative, the worker evaluates the ad title/description and inspected destination metadata with a deterministic, versioned rule set. It may suggest a broad vertical, subvertical, creative angle, and country only when explicit text signals support the suggestion. The result is stored under `observation.raw_metadata.offer_intelligence`, with confidence, matched categories, and source version.
+
+These are research hints, not verified facts. The worker does not automatically create or link an advertiser or offer, and it does not infer performance, spend, conversions, or profitability. Unknown or weakly supported classifications remain `unclassified`; human review and later model-assisted enrichment can refine them.
