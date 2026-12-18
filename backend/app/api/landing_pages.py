@@ -59,7 +59,7 @@ async def create_landing_page(
     return page
 
 
-@router.post("/resolve", response_model=LandingPageRead)
+@router.post("/resolve", response_model=LandingPageRead, dependencies=[Depends(require_pipeline_token)])
 async def resolve_landing_page(
     payload: LandingPageCreate,
     db: AsyncSession = Depends(get_db),
