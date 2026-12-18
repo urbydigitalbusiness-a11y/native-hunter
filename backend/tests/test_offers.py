@@ -76,10 +76,14 @@ class OfferSchemaTests(unittest.TestCase):
             OfferCreate(name="  ")
 
     def test_create_rejects_invalid_domain(self):
-        for domain in ("javascript:alert(1)", "example.com/path", "https://user:pass@example.com"):
+        for domain in ("javascript:alert(1)", "example.com/path", "https://user:pass@example.com", "example.com:abc", "example.com:8443"):
             with self.subTest(domain=domain):
                 with self.assertRaises(ValidationError):
                     OfferCreate(name="Offer", primary_domain=domain)
+
+    def test_create_rejects_invalid_country_code(self):
+        with self.assertRaises(ValidationError):
+            OfferCreate(name="Offer", country_code="1!")
 
     def test_create_rejects_confidence_outside_range(self):
         with self.assertRaises(ValidationError):
