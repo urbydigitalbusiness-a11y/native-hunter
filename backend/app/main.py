@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.api.ad_creatives import router as ad_creatives_router
 from app.api.ad_networks import router as ad_networks_router
+from app.api.ad_observations import router as ad_observations_router
 from app.api.ads import router as ads_router
 from app.api.advertisers import router as advertisers_router
 from app.api.offers import router as offers_router
@@ -23,3 +24,4 @@ app.include_router(offers_router)
 app.include_router(advertisers_router)
 app.include_router(ads_router)
 app.include_router(ad_creatives_router)
+app.include_router(ad_observations_router)
