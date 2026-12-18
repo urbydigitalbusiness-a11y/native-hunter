@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import asyncio
+import ipaddress
+import socket
 from typing import Any
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from playwright.async_api import Browser, async_playwright
 
@@ -47,6 +50,35 @@ class BrowserCapture:
             timezone_id="America/Argentina/Buenos_Aires",
             ignore_https_errors=False,
         )
+        async def public_http_request(route) -> None:
+            request_url = route.request.url
+            try:
+                parsed = urlsplit(request_url)
+                if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+                    await route.abort()
+                    return
+                host = parsed.hostname
+                try:
+                    addresses = [ipaddress.ip_address(host)]
+                except ValueError:
+                    records = await asyncio.to_thread(
+                        socket.getaddrinfo, host, parsed.port or (443 if parsed.scheme == "https" else 80),
+                        0, socket.SOCK_STREAM,
+                    )
+                    addresses = [ipaddress.ip_address(record[4][0]) for record in records]
+                if any(
+                    address.is_private or address.is_loopback or address.is_link_local
+                    or address.is_multicast or address.is_reserved or address.is_unspecified
+                    for address in addresses
+                ):
+                    await route.abort()
+                    return
+            except Exception:
+                await route.abort()
+                return
+            await route.continue_()
+
+        await context.route("**/*", public_http_request)
         page = await context.new_page()
         page.set_default_navigation_timeout(self.navigation_timeout_ms)
         response = await page.goto(url, wait_until="domcontentloaded")
