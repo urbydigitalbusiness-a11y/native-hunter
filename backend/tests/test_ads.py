@@ -128,6 +128,30 @@ class AdEndpointTests(unittest.IsolatedAsyncioTestCase):
             await update_ad(self.ad.id, AdUpdate(network_id=uuid4()), FakeDB(ad=self.ad))
         self.assertEqual(error.exception.status_code, 404)
 
+    async def test_update_rejects_last_seen_before_existing_first_seen(self):
+        self.ad.first_seen_at = __import__("datetime").datetime(2026, 1, 2)
+        db = FakeDB(ad=self.ad)
+        with self.assertRaises(HTTPException) as error:
+            await update_ad(
+                self.ad.id,
+                AdUpdate(last_seen_at=__import__("datetime").datetime(2026, 1, 1)),
+                db,
+            )
+        self.assertEqual(error.exception.status_code, 422)
+        self.assertEqual(db.commits, 0)
+
+    async def test_update_rejects_first_seen_after_existing_last_seen(self):
+        self.ad.last_seen_at = __import__("datetime").datetime(2026, 1, 2)
+        db = FakeDB(ad=self.ad)
+        with self.assertRaises(HTTPException) as error:
+            await update_ad(
+                self.ad.id,
+                AdUpdate(first_seen_at=__import__("datetime").datetime(2026, 1, 3)),
+                db,
+            )
+        self.assertEqual(error.exception.status_code, 422)
+        self.assertEqual(db.commits, 0)
+
     async def test_delete_ad_without_references(self):
         db = FakeDB(ad=self.ad)
         await delete_ad(self.ad.id, db)
