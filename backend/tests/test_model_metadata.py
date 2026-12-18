@@ -28,6 +28,7 @@ class ModelMetadataTests(unittest.TestCase):
         association = Base.metadata.tables["native_hunter.ad_creative_assignments"]
         self.assertIn("ad_id", association.c)
         self.assertIn("creative_id", association.c)
+        self.assertIn("ix_ad_creative_assignments_creative_id", {index.name for index in association.indexes})
         self.assertIn("fingerprint", Base.metadata.tables["native_hunter.ad_creatives"].c)
 
 
