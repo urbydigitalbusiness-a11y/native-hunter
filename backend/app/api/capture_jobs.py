@@ -6,7 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.schemas.capture_jobs import CaptureJobCreate, CaptureJobRead, CaptureJobUpdate
+from app.api.schemas.capture_jobs import CaptureJobCreate, CaptureJobRead, CaptureJobStatus, CaptureJobUpdate
 from app.db.session import get_db
 from app.models import CaptureJob, CaptureRun, PublisherPage
 
