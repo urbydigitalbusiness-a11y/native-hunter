@@ -128,6 +128,18 @@ class IngestionEndpointTests(unittest.IsolatedAsyncioTestCase):
             await ingest_agent_capture(self.payload(), FakeDB())
         self.assertEqual(error.exception.status_code, 404)
 
+    async def test_creates_ad_creative_assignment_and_observation(self):
+        db = FakeDB(refs={
+            (PublisherPage, self.page.id): self.page,
+            (AdNetwork, self.network.id): self.network,
+            (CaptureRun, self.run.id): self.run,
+        })
+        result = await ingest_agent_capture(self.payload(), db)
+        self.assertFalse(result["duplicate"])
+        self.assertEqual(db.commits, 1)
+        self.assertEqual(len(db.added), 4)
+        self.assertEqual(result["observation"]["publisher_id"], str(self.page.publisher_id))
+
     async def test_ingestion_rejects_capture_run_from_other_page(self):
         other_run = SimpleNamespace(id=self.run.id, publisher_page_id=uuid4())
         db = FakeDB(refs={
