@@ -6,7 +6,7 @@ from app.worker.assets import MAX_IMAGE_BYTES, validate_image_payload, validate_
 
 class ImagePayloadTests(unittest.TestCase):
     def test_accepts_valid_png_signature(self):
-        payload = b"\\x89PNG\\r\\n\\x1a\\n" + b"data"
+        payload = b"\x89PNG\r\n\x1a\n" + b"data"
         self.assertEqual(validate_image_payload("image/png", payload), "png")
 
     def test_rejects_svg_and_unknown_mime(self):
@@ -19,7 +19,7 @@ class ImagePayloadTests(unittest.TestCase):
 
     def test_rejects_payload_over_limit(self):
         with self.assertRaises(ValueError):
-            validate_image_payload("image/png", b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * MAX_IMAGE_BYTES)
+            validate_image_payload("image/png", b"\x89PNG\r\n\x1a\n" + b"x" * MAX_IMAGE_BYTES)
 
 
 class PublicUrlValidationTests(unittest.IsolatedAsyncioTestCase):
