@@ -58,6 +58,48 @@ async def create_landing_page(
     return page
 
 
+@router.post("/resolve", response_model=LandingPageRead)
+async def resolve_landing_page(
+    payload: LandingPageCreate,
+    db: AsyncSession = Depends(get_db),
+) -> LandingPage:
+    """Create or refresh a landing page record, serialized by normalized destination URL."""
+    values = _values(payload)
+    normalized = values.get("normalized_final_url") or values.get("final_url") or values["original_url"]
+    values["normalized_final_url"] = normalized
+    if values.get("domain") is None:
+        from urllib.parse import urlsplit
+        values["domain"] = urlsplit(values.get("final_url") or values["original_url"]).hostname
+    await _validate_references(db, values.get("offer_id"), values.get("latest_text_asset_id"))
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:destination, 0))"),
+        {"destination": normalized},
+    )
+    page = await db.scalar(select(LandingPage).where(LandingPage.normalized_final_url == normalized))
+    if page is None:
+        page = LandingPage(**values)
+        db.add(page)
+    else:
+        page.original_url = values["original_url"]
+        for field in (
+            "final_url", "domain", "http_status", "content_type",
+            "last_captured_at", "inspection_status",
+        ):
+            if values.get(field) is not None:
+                setattr(page, field, values[field])
+        incoming_metadata = values.get("extra_data") or {}
+        page.extra_data = {**(page.extra_data or {}), **incoming_metadata}
+        if page.first_captured_at is None and values.get("first_captured_at"):
+            page.first_captured_at = values["first_captured_at"]
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Landing page resolution conflicts with an existing record.") from exc
+    await db.refresh(page)
+    return page
+
+
 @router.get("", response_model=list[LandingPageRead])
 async def list_landing_pages(
     offer_id: UUID | None = None,
