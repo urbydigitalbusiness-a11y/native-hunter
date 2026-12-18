@@ -81,6 +81,13 @@ class AssetUpdate(BaseModel):
     captured_at: datetime | None = None
     metadata: dict[str, Any] | None = None
 
+    @field_validator("asset_type", mode="before")
+    @classmethod
+    def reject_null_asset_type(cls, value):
+        if value is None:
+            raise ValueError("must not be null; omit the field to leave it unchanged")
+        return value
+
     @field_validator("asset_type", "storage_provider", "mime_type")
     @classmethod
     def normalize_labels(cls, value: str | None) -> str | None:
