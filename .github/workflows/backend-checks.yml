@@ -54,3 +54,9 @@ jobs:
           alembic upgrade head
           alembic downgrade base
           alembic upgrade head
+      - name: Upload generated migration for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-alembic-revision
+          path: backend/alembic/versions/*.py
+          if-no-files-found: error
