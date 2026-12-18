@@ -21,7 +21,7 @@ def database_url() -> str:
     url = make_url(get_settings().database_url)
     if url.drivername in {"postgres", "postgresql", "postgresql+psycopg", "postgresql+psycopg2"}:
         url = url.set(drivername="postgresql+asyncpg")
-    return url.render_as_string(hide_password=False).replace("%", "%%")
+    return url.render_as_string(hide_password=False)
 
 
 def run_migrations_offline() -> None:
