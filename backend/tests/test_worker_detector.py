@@ -27,6 +27,23 @@ class WorkerDetectorTests(unittest.TestCase):
         candidate = normalize_candidate({"href": "https://example.com/ad", "title": "  Example ad  "})
         self.assertEqual(candidate["title"], "Example ad")
 
+    def test_candidate_preserves_separate_description(self):
+        candidate = normalize_candidate({
+            "href": "https://example.com/ad",
+            "title": "  Headline  ",
+            "description": "  Supporting copy  ",
+        })
+        self.assertEqual(candidate["title"], "Headline")
+        self.assertEqual(candidate["description"], "Supporting copy")
+
+    def test_candidate_normalizes_missing_description(self):
+        candidate = normalize_candidate({
+            "href": "https://example.com/ad",
+            "title": "Headline",
+            "description": " ",
+        })
+        self.assertIsNone(candidate["description"])
+
     def test_stable_key_is_repeatable(self):
         self.assertEqual(stable_key("run-1", "ad-1"), stable_key("run-1", "ad-1"))
         self.assertNotEqual(stable_key("run-1", "ad-1"), stable_key("run-2", "ad-1"))
