@@ -39,6 +39,17 @@ async def validate_public_url(url: str) -> bool:
         return False
 
 
+def validate_image_payload(content_type: str, content: bytes) -> str:
+    media_type = content_type.split(";")[0].strip().lower()
+    spec = ALLOWED_IMAGE_TYPES.get(media_type)
+    if spec is None:
+        raise ValueError("Unsupported image content type")
+    extension, validator = spec
+    if not content or len(content) > MAX_IMAGE_BYTES or not validator(content):
+        raise ValueError("Image bytes do not match the declared content type or size")
+    return extension
+
+
 async def download_public_image(url: str) -> dict | None:
     current = url
     timeout = httpx.Timeout(12.0, connect=5.0, read=8.0)
@@ -74,9 +85,7 @@ async def download_public_image(url: str) -> dict | None:
                     if len(chunks) > MAX_IMAGE_BYTES:
                         raise ValueError("Image exceeds the maximum size")
                 content = bytes(chunks)
-                extension, validator = ALLOWED_IMAGE_TYPES[content_type]
-                if not content or not validator(content):
-                    raise ValueError("Image bytes do not match the declared content type")
+                extension = validate_image_payload(content_type, content)
                 return {
                     "content": content,
                     "content_type": content_type,
