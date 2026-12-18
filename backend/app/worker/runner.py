@@ -9,6 +9,7 @@ from app.worker.browser import BrowserCapture
 from app.worker.client import NativeHunterClient
 from app.worker.config import WorkerSettings
 from app.worker.detector import stable_key
+from app.worker.intelligence import classify_offer_signals
 
 logger = logging.getLogger("native_hunter.worker")
 
@@ -73,6 +74,12 @@ class CaptureWorker:
                     device_ingested = 0
                     for candidate in capture["candidates"]:
                         destination = candidate.get("destination") or {}
+                        intelligence = classify_offer_signals(
+                            candidate.get("title"),
+                            candidate.get("description"),
+                            destination.get("metadata") or {},
+                            destination.get("domain"),
+                        )
                         landing_page_id = None
                         if destination.get("inspection_status") == "inspected":
                             try:
@@ -153,6 +160,7 @@ class CaptureWorker:
                                         if key != "metadata"
                                     },
                                     "destination_metadata": destination.get("metadata") or {},
+                                    "offer_intelligence": intelligence,
                                     "html_asset_id": html_asset["id"],
                                 },
                             },
