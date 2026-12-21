@@ -6,6 +6,7 @@ on:
     paths:
       - 'frontend/**'
       - 'docker-compose.yml'
+      - 'backend/**'
       - '.github/workflows/frontend-checks.yml'
   pull_request:
     paths:
