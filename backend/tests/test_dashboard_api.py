@@ -99,12 +99,13 @@ class DashboardDetailTests(unittest.IsolatedAsyncioTestCase):
 class DashboardOverviewTests(unittest.IsolatedAsyncioTestCase):
     async def test_overview_empty_database_is_zeroes_not_fixtures(self):
         # 7 summary scalars + last_observed + 24h + 7d
-        db = QueuedDB(scalars=[0] * 7 + [None, 0, 0], results=[_Result()] * 6)
+        db = QueuedDB(scalars=[0] * 7 + [None, 0, 0], results=[_Result()] * 7)
         result = await dashboard_overview(country_code="AR", db=db)
         self.assertEqual(result["observations_24h"], 0)
         self.assertIsNone(result["last_observed_at"])
         self.assertEqual(result["recent_observations"], [])
         self.assertEqual(result["by_network"], [])
+        self.assertEqual(result["observations_by_day"], [])
 
 
 if __name__ == "__main__":

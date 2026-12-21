@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { EmptyState, ErrorState } from "@/components/Shell";
+import { BarChart, EmptyState, ErrorState } from "@/components/Shell";
 import { apiGet, fmtDate, safeUrl, type Library, type Observation, type Overview } from "@/lib/api";
 
 type Named = { id: string; name: string; status?: string; monitoring_status?: string; domain?: string };
@@ -131,23 +131,32 @@ export default function DashboardPage() {
           </div>
         </div>
         {overview && (
-          <div className="mt-5 grid gap-4 lg:grid-cols-3">
-            {([["Por rede", overview.by_network], ["Por publisher", overview.by_publisher], ["Por dispositivo", overview.by_device]] as const).map(([title, rows]) => (
-              <div key={title} className="rounded-xl border border-white/10 bg-[#121a2d] p-4">
-                <h2 className="mb-3 font-semibold">{title}</h2>
-                {rows.length === 0 ? <p className="text-sm text-slate-400">Sem dados ainda.</p> : (
-                  <ul className="space-y-2 text-sm">
-                    {rows.map((row, i) => (
-                      <li key={i} className="flex justify-between gap-3">
-                        <span className="truncate text-slate-300">{row.label ?? "Não identificado"}</span>
-                        <span className="font-medium">{row.observations}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
+          <>
+            <div className="mt-5 grid gap-4 lg:grid-cols-3">
+              <BarChart title="Observações por rede" rows={overview.by_network} />
+              <BarChart title="Observações por publisher" rows={overview.by_publisher} />
+              <BarChart title="Observações por dispositivo" rows={overview.by_device} />
+            </div>
+            <div className="mt-4 rounded-xl border border-white/10 bg-[#121a2d] p-4">
+              <h2 className="mb-3 font-semibold">Observações por dia, últimos 14 dias</h2>
+              {overview.observations_by_day.length === 0 ? (
+                <p className="text-sm text-slate-400">Sem observações nos últimos 14 dias.</p>
+              ) : (
+                <div className="flex h-36 items-end gap-2" role="img" aria-label="Gráfico de observações por dia">
+                  {overview.observations_by_day.map((row) => {
+                    const max = Math.max(1, ...overview.observations_by_day.map((r) => r.observations));
+                    return (
+                      <div key={row.day} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                        <span className="text-xs font-medium">{row.observations}</span>
+                        <div className="w-full rounded-t bg-emerald-400" style={{ height: `${Math.max(4, Math.round((row.observations / max) * 96))}px` }} />
+                        <span className="w-full truncate text-center text-[10px] text-slate-500">{row.day.slice(5)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </>
         )}
         {overview && (
           <div className="mt-5 grid gap-4 lg:grid-cols-2">
@@ -185,7 +194,7 @@ export default function DashboardPage() {
         )}
       </section>
 
-      <section>
+      <section id="biblioteca" className="scroll-mt-24">
         <h2 className="text-2xl font-semibold">Biblioteca de anúncios</h2>
         <form
           className="my-4 flex flex-wrap gap-3"

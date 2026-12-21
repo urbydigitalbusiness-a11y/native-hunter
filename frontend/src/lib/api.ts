@@ -33,6 +33,7 @@ export type Overview = {
   by_network: { label: string | null; observations: number }[];
   by_publisher: { label: string | null; observations: number }[];
   by_device: { label: string | null; observations: number }[];
+  observations_by_day: { day: string; observations: number }[];
   recent_observations: Observation[];
   recent_runs: {
     run_id: string; status: string; worker_name: string | null;

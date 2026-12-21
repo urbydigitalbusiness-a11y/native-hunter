@@ -238,6 +238,24 @@ async def dashboard_overview(
         for row in (await db.execute(device_stmt)).mappings().all()
     ]
 
+    day_column = func.date_trunc("day", AdObservation.observed_at)
+    daily_stmt = (
+        select(day_column.label("day"), func.count().label("observations"))
+        .join(Publisher, Publisher.id == AdObservation.publisher_id)
+        .where(AdObservation.observed_at >= now - timedelta(days=14))
+        .group_by(day_column)
+        .order_by(day_column)
+    )
+    if country_code:
+        daily_stmt = daily_stmt.where(Publisher.country_code == country_code.upper())
+    by_day = [
+        {
+            "day": row["day"].date().isoformat() if hasattr(row["day"], "date") else str(row["day"]),
+            "observations": int(row["observations"]),
+        }
+        for row in (await db.execute(daily_stmt)).mappings().all()
+    ]
+
     recent_stmt = _observation_statement().order_by(AdObservation.observed_at.desc()).limit(10)
     if country_code:
         recent_stmt = recent_stmt.where(Publisher.country_code == country_code.upper())
@@ -283,6 +301,7 @@ async def dashboard_overview(
         "by_network": by_network,
         "by_publisher": by_publisher,
         "by_device": by_device,
+        "observations_by_day": by_day,
         "recent_observations": recent_observations,
         "recent_runs": recent_runs,
         "recent_agent_logs": recent_agent_logs,
