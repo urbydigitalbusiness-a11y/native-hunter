@@ -325,3 +325,119 @@ async def dashboard_ad_detail(ad_id: UUID, db: AsyncSession = Depends(get_db)) -
         "devices": sorted({o["device_type"] for o in observations if o.get("device_type")}),
         "observations": observations,
     }
+
+
+AGENT_ROSTER = [
+    ("orchestrator", "00 · Orquestrador", ("orchestrator", "orquestrador")),
+    ("scout", "01 · Scout", ("scout",)),
+    ("hunter", "02 · Hunter", ("hunter",)),
+    ("capture", "03 · Capture", ("capture", "worker")),
+    ("landing_inspector", "04 · Landing Inspector", ("landing",)),
+    ("quality_control", "05 · Quality Control", ("quality", "qc")),
+    ("analyst", "06 · Analyst", ("analyst",)),
+]
+
+
+@router.get("/agents")
+async def dashboard_agents(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    """Seven-agent roster with last reported activity from real agent logs.
+
+    The Muse coordination queue lives in the orchestrator runtime, not this
+    database, so agents without logs are reported as never reported instead
+    of inventing a status.
+    """
+    logs_result = await db.execute(
+        select(AgentLog).order_by(AgentLog.created_at.desc()).limit(500)
+    )
+    logs = list(logs_result.scalars().all())
+    agents = []
+    for role, name, aliases in AGENT_ROSTER:
+        matched = [
+            log for log in logs
+            if any(alias in log.agent_name.lower() for alias in aliases)
+        ]
+        last = matched[0] if matched else None
+        agents.append({
+            "role": role,
+            "name": name,
+            "reported": last is not None,
+            "last_event_type": last.event_type if last else None,
+            "last_message": last.message if last else None,
+            "last_level": last.level if last else None,
+            "last_seen_at": last.created_at.isoformat() if last and last.created_at else None,
+            "log_count": len(matched),
+        })
+    return {"agents": agents, "source": "agent_logs"}
+
+
+@router.get("/operations")
+async def dashboard_operations(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    """Capture queue, runs and failures from real stored data."""
+    from app.models import CaptureJob, PublisherPage
+
+    async def by_status(model):
+        result = await db.execute(
+            select(model.status.label("label"), func.count().label("count"))
+            .group_by(model.status)
+        )
+        return {row["label"]: int(row["count"]) for row in result.mappings().all()}
+
+    jobs_result = await db.execute(
+        select(CaptureJob, PublisherPage.url.label("page_url"))
+        .outerjoin(PublisherPage, PublisherPage.id == CaptureJob.publisher_page_id)
+        .order_by(CaptureJob.scheduled_at.desc())
+        .limit(50)
+    )
+    jobs = [
+        {
+            "job_id": str(job.id),
+            "status": job.status,
+            "priority": job.priority,
+            "attempts": job.attempts,
+            "max_attempts": job.max_attempts,
+            "scheduled_at": job.scheduled_at.isoformat() if job.scheduled_at else None,
+            "page_url": page_url,
+        }
+        for job, page_url in jobs_result.all()
+    ]
+    runs_result = await db.execute(
+        select(CaptureRun).order_by(CaptureRun.started_at.desc()).limit(50)
+    )
+    runs = [
+        {
+            "run_id": str(run.id),
+            "status": run.status,
+            "worker_name": run.worker_name,
+            "started_at": run.started_at.isoformat() if run.started_at else None,
+            "finished_at": run.finished_at.isoformat() if run.finished_at else None,
+            "pages_checked": run.pages_checked,
+            "ads_detected": run.ads_detected,
+            "error_code": run.error_code,
+            "error_message": run.error_message,
+        }
+        for run in runs_result.scalars().all()
+    ]
+    failures_result = await db.execute(
+        select(AgentLog)
+        .where(AgentLog.level.in_(("error", "warning")))
+        .order_by(AgentLog.created_at.desc())
+        .limit(50)
+    )
+    failures = [
+        {
+            "agent_name": log.agent_name,
+            "level": log.level,
+            "event_type": log.event_type,
+            "message": log.message,
+            "created_at": log.created_at.isoformat() if log.created_at else None,
+        }
+        for log in failures_result.scalars().all()
+    ]
+    return {
+        "jobs_by_status": await by_status(CaptureJob),
+        "runs_by_status": await by_status(CaptureRun),
+        "queue": [job for job in jobs if job["status"] in ("queued", "running")],
+        "recent_jobs": jobs,
+        "recent_runs": runs,
+        "failures": failures,
+    }
