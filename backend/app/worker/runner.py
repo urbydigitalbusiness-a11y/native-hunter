@@ -9,6 +9,7 @@ from app.worker.browser import BrowserCapture
 from app.worker.client import NativeHunterClient
 from app.worker.config import WorkerSettings
 from app.worker.detector import stable_key
+from app.worker.intelligence import classify_offer_signals
 
 logger = logging.getLogger("native_hunter.worker")
 
@@ -72,6 +73,35 @@ class CaptureWorker:
                     )
                     device_ingested = 0
                     for candidate in capture["candidates"]:
+                        destination = candidate.get("destination") or {}
+                        intelligence = classify_offer_signals(
+                            candidate.get("title"),
+                            candidate.get("description"),
+                            destination.get("metadata") or {},
+                            destination.get("domain"),
+                        )
+                        landing_page_id = None
+                        if destination.get("inspection_status") == "inspected":
+                            try:
+                                landing_page = await self.client.resolve_landing_page({
+                                    "original_url": destination["original_url"],
+                                    "final_url": destination["final_url"],
+                                    "normalized_final_url": destination["normalized_final_url"],
+                                    "domain": destination["domain"],
+                                    "http_status": destination.get("http_status"),
+                                    "content_type": destination.get("content_type"),
+                                    "first_captured_at": capture["captured_at"],
+                                    "last_captured_at": capture["captured_at"],
+                                    "inspection_status": "inspected",
+                                    "metadata": destination.get("metadata") or {},
+                                })
+                                landing_page_id = landing_page["id"]
+                            except Exception:
+                                logger.warning(
+                                    "Could not persist landing page for %s",
+                                    candidate["href"],
+                                    exc_info=True,
+                                )
                         image_asset_id = None
                         image_content = candidate.get("image_content")
                         if image_content:
@@ -119,11 +149,18 @@ class CaptureWorker:
                                 "viewport_width": capture["viewport"]["width"],
                                 "viewport_height": capture["viewport"]["height"],
                                 "evidence_asset_id": screenshot_asset["id"],
+                                "landing_page_id": landing_page_id,
                                 "detection_method": "playwright_dom_selector",
                                 "detection_confidence": 0.65,
                                 "raw_metadata": {
                                     "candidate_url": candidate["href"],
                                     "network_hint": candidate["network_hint"],
+                                    "destination": {
+                                        key: value for key, value in destination.items()
+                                        if key != "metadata"
+                                    },
+                                    "destination_metadata": destination.get("metadata") or {},
+                                    "offer_intelligence": intelligence,
                                     "html_asset_id": html_asset["id"],
                                 },
                             },

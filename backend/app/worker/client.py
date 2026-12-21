@@ -78,6 +78,11 @@ class NativeHunterClient:
         response.raise_for_status()
         return response.json()
 
+    async def resolve_landing_page(self, payload: dict[str, Any]) -> dict[str, Any]:
+        response = await self.http.post("/landing-pages/resolve", json=payload)
+        response.raise_for_status()
+        return response.json()
+
     async def ingest(self, payload: dict[str, Any]) -> dict[str, Any]:
         response = await self.http.post("/ingestion", json=payload)
         response.raise_for_status()
