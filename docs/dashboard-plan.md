@@ -65,3 +65,14 @@ they are local saved searches in the browser, clearly labelled as such.
    and tests green, then the completion criteria above reviewed with Felipe.
    Real-data validation still depends on the Argentina activation gate in
    `docs/argentina-collection-readiness.md`.
+
+## Stage status (2026-12-21)
+
+Stages 1-4 merged: PR #35 dashboard API, PR #36 visual shell/overview/library/
+detail, PR #37 agents/operations, PR #38 settings. Stage 5 fixture validation:
+`backend/scripts/dashboard_fixture_smoke.py` (labelled fixture, no real data),
+263 backend tests, local agent fixture E2E and frontend production build all
+passing. Remaining for project completion, by the criteria above: configure
+test API/token/S3, approve Argentine publishers, run the first controlled real
+collection, and verify real stored data and evidence in the dashboard. Until
+then the dashboard correctly shows zeroes and empty states.
