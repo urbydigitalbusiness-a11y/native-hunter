@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'frontend/**'
+      - 'docker-compose.yml'
       - '.github/workflows/frontend-checks.yml'
 jobs:
   build:
@@ -17,3 +18,9 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm run build
+      - name: Validate Docker Compose configuration
+        working-directory: .
+        env:
+          DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/native_hunter
+          CAPTURE_PIPELINE_TOKEN: ci-placeholder-not-a-secret
+        run: docker compose config --quiet
