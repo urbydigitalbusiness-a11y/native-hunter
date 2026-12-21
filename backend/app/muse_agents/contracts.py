@@ -35,6 +35,17 @@ class AgentState(str, Enum):
     ERROR = "erro"
 
 
+ALLOWED_TASK_TYPES: dict[Role, frozenset[str]] = {
+    Role.ORCHESTRATOR: frozenset({"healthcheck", "plan_argentina", "preflight"}),
+    Role.SCOUT: frozenset({"healthcheck", "discover", "discover_publisher_pages"}),
+    Role.HUNTER: frozenset({"healthcheck", "detect", "detect_native_ads"}),
+    Role.CAPTURE: frozenset({"healthcheck", "capture_publisher_page"}),
+    Role.LANDING_INSPECTOR: frozenset({"healthcheck", "inspect_landing_page"}),
+    Role.QUALITY_CONTROL: frozenset({"healthcheck", "quality_control"}),
+    Role.ANALYST: frozenset({"healthcheck", "analyst_report", "analyze_observations"}),
+}
+
+
 def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -59,6 +70,8 @@ class AgentTask:
     def __post_init__(self) -> None:
         if not self.task_type.strip():
             raise ValueError("task_type is required")
+        if self.task_type not in ALLOWED_TASK_TYPES[self.role]:
+            raise ValueError(f"task_type {self.task_type!r} is not allowed for role {self.role.value}")
         if not self.idempotency_key.strip():
             raise ValueError("idempotency_key is required")
         if self.max_attempts < 1:

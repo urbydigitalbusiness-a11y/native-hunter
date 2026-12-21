@@ -108,7 +108,7 @@ class PublisherPageSchemaTests(unittest.TestCase):
 
 class PublisherPageEndpointTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.publisher = SimpleNamespace(id=uuid4())
+        self.publisher = SimpleNamespace(id=uuid4(), domain="example.com")
         self.page = SimpleNamespace(
             id=uuid4(),
             publisher_id=self.publisher.id,
@@ -173,7 +173,7 @@ class PublisherPageEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.commits, 1)
 
     async def test_update_url_recalculates_normalized_url(self):
-        db = FakeDB(page=self.page)
+        db = FakeDB(publisher=self.publisher, page=self.page)
         await update_publisher_page(
             self.page.id, PublisherPageUpdate(url="HTTPS://WWW.Example.com:443/section"), db
         )

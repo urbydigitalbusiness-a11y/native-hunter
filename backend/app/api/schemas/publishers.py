@@ -15,7 +15,7 @@ class PublisherCreate(BaseModel):
     domain: str = Field(min_length=3, max_length=255)
     country_code: str = Field(default="AR", min_length=2, max_length=2)
     category: str | None = Field(default=None, max_length=120)
-    monitoring_status: MonitoringStatus = "active"
+    monitoring_status: MonitoringStatus = "paused"
     priority: int = Field(default=2, ge=1, le=5)
     notes: str | None = None
 

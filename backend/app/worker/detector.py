@@ -21,7 +21,7 @@ def detect_network_id(element_markup: str, href: str, networks: list[dict[str, A
     if detected is None:
         return None
     for network in networks:
-        if detected in str(network.get("name", "")).lower():
+        if str(network.get("name", "")).strip().lower() == detected:
             return str(network["id"])
     return None
 

@@ -17,7 +17,7 @@ from app.api.schemas.capture_pipeline import (
 )
 from app.core.config import get_settings
 from app.db.session import get_db
-from app.models import CaptureJob, CaptureRun
+from app.models import CaptureJob, CaptureRun, Publisher, PublisherPage
 
 async def require_pipeline_token(x_pipeline_token: str | None = Header(default=None)) -> None:
     expected = get_settings().capture_pipeline_token
@@ -69,7 +69,12 @@ async def claim_next_job(
     now = datetime.now(timezone.utc)
     statement = (
         select(CaptureJob)
+        .join(PublisherPage, PublisherPage.id == CaptureJob.publisher_page_id)
+        .join(Publisher, Publisher.id == PublisherPage.publisher_id)
         .where(
+            PublisherPage.status == "active",
+            Publisher.monitoring_status == "active",
+            Publisher.country_code == get_settings().capture_country_code,
             CaptureJob.status == "queued",
             CaptureJob.scheduled_at <= now,
             CaptureJob.attempts < CaptureJob.max_attempts,

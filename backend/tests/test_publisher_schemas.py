@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.api.schemas.publishers import PublisherCreate, PublisherUpdate
+from app.api.capture_pipeline import require_pipeline_token
 from app.db.session import get_db
 from app.main import app
 
@@ -60,11 +61,13 @@ class PublisherRouteTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         app.dependency_overrides[get_db] = override_get_db
+        app.dependency_overrides[require_pipeline_token] = lambda: None
         cls.client = TestClient(app)
 
     @classmethod
     def tearDownClass(cls):
         app.dependency_overrides.pop(get_db, None)
+        app.dependency_overrides.pop(require_pipeline_token, None)
 
     def test_create_rejects_invalid_payload_with_http_422(self):
         response = self.client.post(

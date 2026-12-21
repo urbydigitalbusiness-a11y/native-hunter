@@ -55,7 +55,7 @@ def run() -> dict:
             (Role.CAPTURE, {"evidence": evidence}), (Role.LANDING_INSPECTOR, landing),
             (Role.QUALITY_CONTROL, qc), (Role.ANALYST, analyst_summarize([dashboard_item])),
         ]:
-            task = AgentTask(role, "local_e2e", payload, f"e2e-{role.value}")
+            task = AgentTask(role, "healthcheck", payload, f"e2e-{role.value}")
             queue.enqueue(task)
             claimed = queue.claim(role, f"chat-{role.value}")
             assert claimed and claimed["task_id"] == task.task_id

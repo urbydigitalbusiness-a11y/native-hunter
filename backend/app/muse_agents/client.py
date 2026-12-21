@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 import os
+from urllib.parse import urlparse
 
 import httpx
 
@@ -17,7 +18,14 @@ class NativeHunterAPI:
         self.base_url = (base_url or os.getenv("NATIVE_HUNTER_API_URL", "")).rstrip("/")
         if not self.base_url:
             raise ValueError("NATIVE_HUNTER_API_URL is required")
+        parsed = urlparse(self.base_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("NATIVE_HUNTER_API_URL must be an http(s) URL")
+        if parsed.scheme == "http" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("NATIVE_HUNTER_API_URL must use HTTPS outside localhost")
         token = token if token is not None else os.getenv("CAPTURE_PIPELINE_TOKEN", "")
+        if not token:
+            raise ValueError("CAPTURE_PIPELINE_TOKEN is required")
         headers = {"X-Pipeline-Token": token} if token else {}
         self.http = httpx.Client(base_url=self.base_url, headers=headers, timeout=60, transport=transport, trust_env=False)
 
@@ -33,6 +41,15 @@ class NativeHunterAPI:
         response = self.http.post(path, json=payload or {}, params=params)
         response.raise_for_status()
         return response.json() if response.content else None
+
+    def health(self) -> dict[str, Any]:
+        return self._get("/health")
+
+    def create_network(self, name: str, status: str = "paused") -> dict[str, Any]:
+        return self._post("/ad-networks", {"name": name, "status": status})
+
+    def all_networks(self) -> list[dict[str, Any]]:
+        return self._get("/ad-networks", limit=100)
 
     def publishers(self, country_code: str = "AR") -> list[dict[str, Any]]:
         return self._get("/publishers", country_code=country_code, limit=100)

@@ -6,7 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.capture_pipeline import require_pipeline_token
 from app.db.session import get_db
-from app.models import CaptureJob, PublisherPage
+from app.core.config import get_settings
+from app.models import CaptureJob, Publisher, PublisherPage
 
 router = APIRouter(
     prefix="/capture-pipeline",
@@ -24,8 +25,11 @@ async def schedule_due_pages(
     now = datetime.now(timezone.utc)
     result = await db.execute(
         select(PublisherPage)
+        .join(Publisher, Publisher.id == PublisherPage.publisher_id)
         .where(
             PublisherPage.status == "active",
+            Publisher.monitoring_status == "active",
+            Publisher.country_code == get_settings().capture_country_code,
             or_(PublisherPage.next_visit_at.is_(None), PublisherPage.next_visit_at <= now),
         )
         .order_by(PublisherPage.priority.desc(), PublisherPage.next_visit_at.asc().nullsfirst())

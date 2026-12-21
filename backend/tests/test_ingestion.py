@@ -10,7 +10,7 @@ from app.api.ingestion import _creative_fingerprint, ingest_agent_capture
 from app.api.schemas.ingestion import IngestionCreate
 from app.models import (
     Ad, AdCreative, AdCreativeAssignment, AdNetwork, AdObservation,
-    Advertiser, Asset, CaptureRun, LandingPage, Offer, PublisherPage,
+    Advertiser, Asset, CaptureRun, LandingPage, Offer, Publisher, PublisherPage,
 )
 
 
@@ -112,8 +112,12 @@ class IngestionSchemaTests(unittest.TestCase):
 class IngestionEndpointTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 18, tzinfo=timezone.utc)
-        self.page = SimpleNamespace(id=uuid4(), publisher_id=uuid4())
-        self.network = SimpleNamespace(id=uuid4())
+        self.publisher = SimpleNamespace(
+            id=uuid4(), domain="publisher.example",
+            monitoring_status="active", country_code="AR",
+        )
+        self.page = SimpleNamespace(id=uuid4(), publisher_id=self.publisher.id, status="active")
+        self.network = SimpleNamespace(id=uuid4(), status="active")
         self.run = SimpleNamespace(id=uuid4(), publisher_page_id=self.page.id)
 
     def payload(self):
@@ -137,6 +141,7 @@ class IngestionEndpointTests(unittest.IsolatedAsyncioTestCase):
     async def test_creates_ad_creative_assignment_and_observation(self):
         db = FakeDB(refs={
             (PublisherPage, self.page.id): self.page,
+            (Publisher, self.publisher.id): self.publisher,
             (AdNetwork, self.network.id): self.network,
             (CaptureRun, self.run.id): self.run,
         })
@@ -150,6 +155,7 @@ class IngestionEndpointTests(unittest.IsolatedAsyncioTestCase):
         other_run = SimpleNamespace(id=self.run.id, publisher_page_id=uuid4())
         db = FakeDB(refs={
             (PublisherPage, self.page.id): self.page,
+            (Publisher, self.publisher.id): self.publisher,
             (AdNetwork, self.network.id): self.network,
             (CaptureRun, self.run.id): other_run,
         })
