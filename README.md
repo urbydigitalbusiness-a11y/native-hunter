@@ -41,6 +41,14 @@ Plataforma de inteligência competitiva para descoberta e análise de anúncios 
 4. Aplique as migrações do backend.
 5. Execute API, frontend e workers conforme os READMEs de cada componente.
 
+## Dashboard read API
+
+The dashboard read endpoints are:
+- `GET /dashboard/summary`: live counts for observations, distinct ads, creatives, offers, publishers, landing pages, and ad networks. An empty database returns zeroes.
+- `GET /dashboard/library`: paginated ad observations joined with creative, publisher, network, advertiser, offer, image asset, and landing-page evidence.
+
+Library filters: `search`, `country_code`, `network_id`, `device_type`, `domain`, `observed_from`, `observed_to`, `limit`, and `offset`. Results are ordered newest-first and return `items`, `total`, `limit`, and `offset`. These endpoints read stored observations only; they do not trigger capture jobs or infer missing performance metrics.
+
 ## Estado
 
 Este repositório inicia a fundação do produto. Nenhuma conexão real ao PostgreSQL ou execução de coleta em produção deve ser considerada ativa até que os secrets sejam configurados e os testes de integração passem.

@@ -7,13 +7,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.agent_logs import AgentLogCreate, AgentLogRead
+from app.api.capture_pipeline import require_pipeline_token
 from app.db.session import get_db
 from app.models import AgentLog, CaptureRun
 
 router = APIRouter(prefix="/agent-logs", tags=["agent-logs"])
 
 
-@router.post("", response_model=AgentLogRead, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=AgentLogRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_pipeline_token)])
 async def create_agent_log(
     payload: AgentLogCreate,
     db: AsyncSession = Depends(get_db),

@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     database_url: str
     redis_url: str = "redis://localhost:6379/0"
     cors_origins: str = "http://localhost:3000"
+    capture_pipeline_token: str | None = None
 
     s3_endpoint_url: str | None = None
     s3_region: str = "auto"
