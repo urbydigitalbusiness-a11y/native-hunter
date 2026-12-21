@@ -11,7 +11,7 @@ class NativeHunterClient:
         self.http = httpx.AsyncClient(
             base_url=base_url,
             timeout=httpx.Timeout(60.0, connect=15.0),
-            headers={"X-Pipeline-Token": token},
+            headers={"X-Pipeline-Token": token}, trust_env=False,
         )
 
     async def close(self) -> None:
@@ -34,6 +34,11 @@ class NativeHunterClient:
 
     async def get_networks(self) -> list[dict[str, Any]]:
         response = await self.http.get("/ad-networks", params={"status": "active", "limit": 100})
+        response.raise_for_status()
+        return response.json()
+
+    async def recover_expired(self) -> dict[str, Any]:
+        response = await self.http.post("/capture-pipeline/recover-expired")
         response.raise_for_status()
         return response.json()
 
