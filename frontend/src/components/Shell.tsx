@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const NAV = [
   { href: "/", label: "Visão geral", hint: "Indicadores e atividade" },
@@ -15,11 +15,22 @@ const NAV = [
 export default function Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [hash, setHash] = useState("");
+  useEffect(() => {
+    const update = () => setHash(window.location.hash);
+    update();
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
   const nav = (
     <nav className="space-y-1" aria-label="Principal">
       {NAV.map((item) => {
-        const base = item.href.split("#")[0];
-        const active = base === "/" ? pathname === "/" || pathname.startsWith("/ads") : pathname.startsWith(base);
+        const [base, anchor] = item.href.split("#");
+        const active = anchor
+          ? pathname === "/" && hash === `#${anchor}`
+          : base === "/"
+            ? (pathname === "/" && !hash) || pathname.startsWith("/ads")
+            : pathname.startsWith(base);
         return (
           <Link
             key={item.href}

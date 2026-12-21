@@ -91,6 +91,7 @@ export async function apiSend<T>(path: string, method: string, body?: unknown): 
 
 export function safeUrl(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
+  if (/^data:image\/(png|jpeg|webp|svg\+xml);/.test(value)) return value;
   try {
     const url = new URL(value);
     return ["https:", "http:"].includes(url.protocol) ? url.href : undefined;
