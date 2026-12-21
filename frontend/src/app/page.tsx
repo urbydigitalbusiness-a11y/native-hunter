@@ -116,7 +116,7 @@ export default function DashboardPage() {
           {overview?.last_observed_at ? ` Última observação: ${fmtDate(overview.last_observed_at)}.` : " Nenhuma observação registrada ainda."}
         </p>
         {error && <div className="mt-4"><ErrorState message={error} /></div>}
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {TOTAL_LABELS.map(([key, label]) => (
             <div key={key} className="rounded-xl border border-white/10 bg-[#121a2d] p-4">
               <p className="text-sm text-slate-400">{label}</p>
