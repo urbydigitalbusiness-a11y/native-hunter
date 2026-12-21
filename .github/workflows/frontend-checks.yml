@@ -1,16 +1,15 @@
 name: Frontend checks
 on:
   push:
-    branches:
-      - 'feat/compose-dashboard-service'
     paths:
       - 'frontend/**'
-      - 'docker-compose.yml'
       - 'backend/**'
+      - 'docker-compose.yml'
       - '.github/workflows/frontend-checks.yml'
   pull_request:
     paths:
       - 'frontend/**'
+      - 'backend/**'
       - 'docker-compose.yml'
       - '.github/workflows/frontend-checks.yml'
 jobs:
@@ -31,4 +30,6 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/native_hunter
           CAPTURE_PIPELINE_TOKEN: ci-placeholder-not-a-secret
+          NATIVE_HUNTER_API_URL: https://api.example.invalid
+          CAPTURE_WORKER_NAME: ci-worker
         run: docker compose config --quiet
