@@ -31,7 +31,7 @@ from app.models import Ad  # noqa: E402
 async def main() -> dict:
     overview = await dashboard_overview(
         country_code="AR",
-        db=QueuedDB(scalars=[0] * 7 + [None, 0, 0], results=[_Result()] * 6),
+        db=QueuedDB(scalars=[0] * 7 + [None, 0, 0], results=[_Result()] * 7),
     )
     agents = await dashboard_agents(QueuedDB(results=[_Result(scalars=[])]))
     operations = await dashboard_operations(
