@@ -54,3 +54,7 @@ Library filters: `search`, `country_code`, `network_id`, `device_type`, `domain`
 Este repositório inicia a fundação do produto. Nenhuma conexão real ao PostgreSQL ou execução de coleta em produção deve ser considerada ativa até que os secrets sejam configurados e os testes de integração passem.
 
 Consulte `docs/architecture.md` para decisões técnicas e etapas do MVP.
+
+## Muse agents
+
+See `docs/muse-agent-runtime.md` for the seven persistent Muse chats, central coordination queue, contracts, safety limits, runbook, and local E2E validation.

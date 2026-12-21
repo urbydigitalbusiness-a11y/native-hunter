@@ -31,6 +31,10 @@ class CaptureWorker:
                         logger.info("Scheduled due publisher pages: %s", scheduling)
                 except Exception:
                     logger.warning("Could not schedule due publisher pages; will still claim queued jobs", exc_info=True)
+                try:
+                    await self.client.recover_expired()
+                except Exception:
+                    logger.warning("Could not recover expired capture leases", exc_info=True)
                 job = await self.client.claim(self.settings.worker_name)
                 if job is None:
                     await asyncio.sleep(self.settings.poll_interval_seconds)
@@ -239,3 +243,14 @@ class CaptureWorker:
             except Exception:
                 logger.warning("Heartbeat task ended with an error for run %s", run_id, exc_info=True)
 
+
+
+    async def _heartbeat_loop(self, run_id: UUID) -> None:
+        while True:
+            await asyncio.sleep(self.settings.heartbeat_interval_seconds)
+            try:
+                await self.client.heartbeat(run_id, self.settings.worker_name, {"state": "capturing"})
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.warning("Capture heartbeat failed for run %s", run_id, exc_info=True)

@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any
+import hashlib
+import json
+import uuid
+
+
+class Role(str, Enum):
+    ORCHESTRATOR = "orchestrator"
+    SCOUT = "scout"
+    HUNTER = "hunter"
+    CAPTURE = "capture"
+    LANDING_INSPECTOR = "landing_inspector"
+    QUALITY_CONTROL = "quality_control"
+    ANALYST = "analyst"
+
+
+class TaskStatus(str, Enum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class AgentState(str, Enum):
+    ACTIVE = "ativo"
+    WAITING = "aguardando"
+    RUNNING = "executando"
+    COMPLETED = "concluído"
+    ERROR = "erro"
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def stable_idempotency_key(*parts: Any) -> str:
+    canonical = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class AgentTask:
+    role: Role
+    task_type: str
+    payload: dict[str, Any]
+    idempotency_key: str
+    task_id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    priority: int = 2
+    max_attempts: int = 3
+    lease_seconds: int = 900
+    created_at: str = field(default_factory=lambda: utcnow().isoformat())
+
+    def __post_init__(self) -> None:
+        if not self.task_type.strip():
+            raise ValueError("task_type is required")
+        if not self.idempotency_key.strip():
+            raise ValueError("idempotency_key is required")
+        if self.max_attempts < 1:
+            raise ValueError("max_attempts must be >= 1")
+        if not 30 <= self.lease_seconds <= 86400:
+            raise ValueError("lease_seconds must be between 30 and 86400")
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["role"] = self.role.value
+        return data
+
+
+@dataclass(frozen=True)
+class AgentResult:
+    task_id: str
+    role: Role
+    status: str
+    summary: str
+    artifacts: list[dict[str, Any]] = field(default_factory=list)
+    native_hunter_refs: list[dict[str, Any]] = field(default_factory=list)
+    errors: list[dict[str, Any]] = field(default_factory=list)
+    next_tasks: list[dict[str, Any]] = field(default_factory=list)
+    started_at: str | None = None
+    finished_at: str = field(default_factory=lambda: utcnow().isoformat())
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["role"] = self.role.value
+        return data
