@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 from app.api.landing_pages import (
     create_landing_page, delete_landing_page, get_landing_page,
-    list_landing_pages, update_landing_page,
+    list_landing_pages, resolve_landing_page, update_landing_page,
 )
 from app.api.schemas.landing_pages import LandingPageCreate, LandingPageUpdate
 from app.models import AdObservation, Asset, CaptureRun, LandingPage, Offer, RedirectEvent
@@ -42,7 +42,7 @@ class FakeDB:
     def add(self, obj):
         self.added.append(obj)
 
-    async def execute(self, statement):
+    async def execute(self, statement, params=None):
         self.last_statement = statement
         return FakeResult(self.rows)
 
@@ -61,6 +61,11 @@ class FakeDB:
 
     async def delete(self, obj):
         self.deleted.append(obj)
+
+
+class ResolveFakeDB(FakeDB):
+    async def scalar(self, statement):
+        return None
 
 
 class LandingPageSchemaTests(unittest.TestCase):
@@ -109,6 +114,27 @@ class LandingPageEndpointTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.original_url, "https://example.com/")
         self.assertEqual(db.commits, 1)
         self.assertEqual(len(db.added), 1)
+
+    async def test_resolve_creates_normalized_destination(self):
+        db = ResolveFakeDB()
+        now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+        result = await resolve_landing_page(
+            LandingPageCreate(
+                original_url="https://tracker.example/click",
+                final_url="https://offer.example/page",
+                normalized_final_url="https://offer.example/page",
+                domain="offer.example",
+                first_captured_at=now,
+                last_captured_at=now,
+                inspection_status="inspected",
+                metadata={"title": "Offer"},
+            ),
+            db,
+        )
+        self.assertEqual(result.normalized_final_url, "https://offer.example/page")
+        self.assertEqual(db.commits, 1)
+        self.assertEqual(len(db.added), 1)
+        self.assertEqual(db.added[0].extra_data, {"title": "Offer"})
 
     async def test_create_validates_offer_reference(self):
         with self.assertRaises(HTTPException) as error:

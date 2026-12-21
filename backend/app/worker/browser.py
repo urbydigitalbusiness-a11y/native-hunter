@@ -40,6 +40,29 @@ async def _is_public_http_url(value: str) -> bool:
         return False
 
 
+def device_context_options(device_type: str) -> dict[str, Any]:
+    if device_type == "mobile":
+        return {
+            "viewport": {"width": 390, "height": 844},
+            "device_scale_factor": 3,
+            "is_mobile": True,
+            "has_touch": True,
+            "user_agent": (
+                "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+                "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 "
+                "Mobile/15E148 Safari/604.1"
+            ),
+        }
+    if device_type == "desktop":
+        return {
+            "viewport": {"width": 1440, "height": 1000},
+            "device_scale_factor": 1,
+            "is_mobile": False,
+            "has_touch": False,
+        }
+    raise ValueError(f"Unsupported capture device type: {device_type}")
+
+
 class BrowserCapture:
     def __init__(self, navigation_timeout_ms: int, ws_endpoint: str | None, headless: bool = True) -> None:
         self.navigation_timeout_ms = navigation_timeout_ms
@@ -62,11 +85,70 @@ class BrowserCapture:
         if self.playwright:
             await self.playwright.stop()
 
-    async def capture(self, url: str, networks: list[dict[str, Any]]) -> dict[str, Any]:
+    async def inspect_destination(self, context, url: str) -> dict[str, Any]:
+        """Inspect an ad destination without interacting with page controls or submitting forms."""
+        result: dict[str, Any] = {"original_url": url, "inspection_status": "unavailable"}
+        if not await _is_public_http_url(url):
+            result["inspection_status"] = "blocked_unsafe_url"
+            return result
+        page = await context.new_page()
+        try:
+            page.set_default_navigation_timeout(min(self.navigation_timeout_ms, 15000))
+            response = await page.goto(url, wait_until="domcontentloaded")
+            final_url = page.url
+            if not await _is_public_http_url(final_url):
+                result["inspection_status"] = "blocked_unsafe_redirect"
+                return result
+            metadata = await page.evaluate("""() => {
+                const meta = (selector) => document.querySelector(selector)?.content?.trim() || null;
+                return {
+                    title: document.title?.trim() || null,
+                    description: meta('meta[name="description"]'),
+                    og_title: meta('meta[property="og:title"]'),
+                    og_description: meta('meta[property="og:description"]'),
+                    canonical_url: document.querySelector('link[rel~="canonical"]')?.href || null
+                };
+            }""")
+            final_host = urlsplit(final_url).hostname
+            canonical_url = metadata.get("canonical_url")
+            if canonical_url:
+                canonical_parts = urlsplit(canonical_url)
+                if (
+                    canonical_parts.scheme not in {"http", "https"}
+                    or canonical_parts.hostname != final_host
+                    or not await _is_public_http_url(canonical_url)
+                ):
+                    canonical_url = None
+            result.update({
+                "final_url": final_url,
+                "normalized_final_url": canonical_url or final_url.split("#", 1)[0],
+                "domain": final_host,
+                "http_status": response.status if response else None,
+                "content_type": response.headers.get("content-type", "").split(";")[0] if response else None,
+                "inspection_status": "inspected",
+                "metadata": {
+                    "title": metadata.get("title"),
+                    "description": metadata.get("description"),
+                    "og_title": metadata.get("og_title"),
+                    "og_description": metadata.get("og_description"),
+                    "canonical_url": canonical_url,
+                },
+            })
+            return result
+        except Exception as exc:
+            result["inspection_status"] = "inspection_failed"
+            result["error_type"] = type(exc).__name__
+            return result
+        finally:
+            await page.close()
+
+    async def capture(
+        self, url: str, networks: list[dict[str, Any]], device_type: str = "desktop"
+    ) -> dict[str, Any]:
         if self.browser is None:
             raise RuntimeError("Browser is not initialized")
         context = await self.browser.new_context(
-            viewport={"width": 1440, "height": 1000},
+            **device_context_options(device_type),
             locale="es-AR",
             timezone_id="America/Argentina/Buenos_Aires",
             ignore_https_errors=False,
@@ -158,7 +240,14 @@ class BrowserCapture:
             for candidate in candidates:
                 unique[(candidate["href"], candidate["title"])] = candidate
 
-            for candidate in unique.values():
+            for index, candidate in enumerate(unique.values()):
+                if index < 20:
+                    candidate["destination"] = await self.inspect_destination(context, candidate["href"])
+                else:
+                    candidate["destination"] = {
+                        "original_url": candidate["href"],
+                        "inspection_status": "skipped_limit",
+                    }
                 image_url = candidate.get("image_url")
                 if not image_url:
                     continue
@@ -176,6 +265,7 @@ class BrowserCapture:
                 "source_url": url,
                 "final_url": final_url,
                 "http_status": status,
+                "device_type": device_type,
                 "viewport": viewport,
                 "captured_at": datetime.now(timezone.utc).isoformat(),
                 "screenshot": screenshot,
