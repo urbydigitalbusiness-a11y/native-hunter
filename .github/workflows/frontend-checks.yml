@@ -33,3 +33,9 @@ jobs:
           NATIVE_HUNTER_API_URL: https://api.example.invalid
           CAPTURE_WORKER_NAME: ci-worker
         run: docker compose config --quiet
+  capture-worker-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build capture worker image
+        run: docker build --file backend/worker.Dockerfile --tag native-hunter-capture-worker:ci .
