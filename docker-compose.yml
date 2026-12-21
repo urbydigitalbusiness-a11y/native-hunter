@@ -46,3 +46,22 @@ services:
       - "3000"
     depends_on:
       - api
+
+  capture-worker:
+    profiles:
+      - capture
+    build:
+      context: .
+      dockerfile: backend/worker.Dockerfile
+    environment:
+      NATIVE_HUNTER_API_URL: ${NATIVE_HUNTER_API_URL:?Set an HTTPS API URL before explicitly enabling capture}
+      CAPTURE_PIPELINE_TOKEN: ${CAPTURE_PIPELINE_TOKEN:?Set CAPTURE_PIPELINE_TOKEN before explicitly enabling capture}
+      CAPTURE_WORKER_NAME: ${CAPTURE_WORKER_NAME:-native-hunter-capture-01}
+      CAPTURE_POLL_INTERVAL: ${CAPTURE_POLL_INTERVAL:-10}
+      CAPTURE_HEARTBEAT_INTERVAL: ${CAPTURE_HEARTBEAT_INTERVAL:-20}
+      CAPTURE_NAVIGATION_TIMEOUT_MS: ${CAPTURE_NAVIGATION_TIMEOUT_MS:-60000}
+      BROWSER_HEADLESS: "true"
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - api
