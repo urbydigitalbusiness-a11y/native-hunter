@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas.assets import AssetRead
+from app.api.capture_pipeline import require_pipeline_token
 from app.core.config import get_settings
 from app.db.session import get_db
 from app.models import Asset
@@ -36,7 +37,7 @@ ALLOWED_CONTENT_TYPES = {
 }
 
 
-@router.post("/upload", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
+@router.post("/upload", response_model=AssetRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_pipeline_token)])
 async def upload_asset(
     asset_type: str = Form(min_length=1, max_length=40),
     file: UploadFile = File(...),
