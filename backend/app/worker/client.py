@@ -17,6 +17,11 @@ class NativeHunterClient:
     async def close(self) -> None:
         await self.http.aclose()
 
+    async def schedule_due(self, limit: int = 100) -> dict[str, int]:
+        response = await self.http.post("/capture-pipeline/schedule-due", params={"limit": limit})
+        response.raise_for_status()
+        return response.json()
+
     async def claim(self, worker_name: str) -> dict[str, Any] | None:
         response = await self.http.post("/capture-pipeline/claim", json={"worker_name": worker_name})
         response.raise_for_status()
@@ -70,6 +75,11 @@ class NativeHunterClient:
             data={"asset_type": asset_type},
             files={"file": (filename, content, content_type)},
         )
+        response.raise_for_status()
+        return response.json()
+
+    async def resolve_landing_page(self, payload: dict[str, Any]) -> dict[str, Any]:
+        response = await self.http.post("/landing-pages/resolve", json=payload)
         response.raise_for_status()
         return response.json()
 
