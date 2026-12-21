@@ -66,6 +66,11 @@ export default function DashboardPage() {
   const [filters, setFilters] = useState(form);
 
   useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("search");
+    if (initial) {
+      setForm((prev) => ({ ...prev, search: initial }));
+      setFilters((prev) => ({ ...prev, search: initial }));
+    }
     const controller = new AbortController();
     Promise.all([
       apiGet<Named[]>("/api/backend/ad-networks?limit=100", controller.signal).catch(() => []),
