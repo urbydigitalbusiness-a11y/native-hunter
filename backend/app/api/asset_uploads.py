@@ -86,10 +86,14 @@ async def upload_asset(
     except (ObjectStorageNotConfigured, ObjectStorageError) as exc:
         raise HTTPException(status_code=502, detail="Asset storage operation failed.") from exc
 
+    public_url = (
+        f"{settings.s3_public_base_url.rstrip('/')}/{key}" if settings.s3_public_base_url else None
+    )
     if existing is not None:
         asset = existing
         asset.storage_provider = "s3"
         asset.storage_key = key
+        asset.public_url = public_url
         asset.mime_type = content_type
         asset.file_size_bytes = total_size
         asset.extra_data = {
@@ -101,6 +105,7 @@ async def upload_asset(
             asset_type=asset_type.strip().lower(),
             storage_provider="s3",
             storage_key=key,
+            public_url=public_url,
             mime_type=content_type,
             file_size_bytes=total_size,
             sha256=sha256,
@@ -109,9 +114,13 @@ async def upload_asset(
         db.add(asset)
     try:
         await db.commit()
-    except IntegrityError as exc:
+    except IntegrityError:
+        # Concurrent upload of identical content: return the winner (idempotent).
         await db.rollback()
-        raise HTTPException(status_code=409, detail="An asset with this SHA-256 already exists.") from exc
+        winner = await db.scalar(select(Asset).where(Asset.sha256 == sha256))
+        if winner is not None:
+            return winner
+        raise HTTPException(status_code=409, detail="An asset with this SHA-256 already exists.")
     await db.refresh(asset)
     return asset
 
@@ -127,4 +136,5 @@ async def get_asset_download_url(asset_id: UUID, db: AsyncSession = Depends(get_
         url = await asyncio.to_thread(create_download_url, asset.storage_key)
     except (ObjectStorageNotConfigured, ObjectStorageError) as exc:
         raise HTTPException(status_code=502, detail="Could not create asset download URL.") from exc
-    return {"url": url, "expires_in": get_settings().s3_presigned_url_ttl}
+    expires_in = None if get_settings().s3_public_base_url else get_settings().s3_presigned_url_ttl
+    return {"url": url, "expires_in": expires_in}

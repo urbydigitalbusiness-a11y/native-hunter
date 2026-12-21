@@ -7,6 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
+from app.services.object_storage import ObjectStorageError, ObjectStorageNotConfigured, create_download_url
 from app.models import (
     Ad, AdCreative, AdNetwork, AdObservation,
     Advertiser, Asset, LandingPage, Offer, Publisher,
@@ -66,6 +67,9 @@ async def dashboard_ad_library(
             AdCreative.language,
             AdCreative.device_hint,
             Asset.public_url.label("creative_image_url"),
+            Asset.storage_provider.label("creative_storage_provider"),
+            Asset.storage_key.label("creative_storage_key"),
+            AdObservation.evidence_asset_id.label("evidence_asset_id"),
             Publisher.name.label("publisher_name"),
             Publisher.domain.label("publisher_domain"),
             Publisher.country_code,
@@ -128,8 +132,15 @@ async def dashboard_ad_library(
         for key in ("observed_at",):
             if item.get(key) is not None:
                 item[key] = item[key].isoformat()
-        for key in ("observation_id", "creative_id", "landing_page_id", "ad_id"):
+        for key in ("observation_id", "creative_id", "landing_page_id", "ad_id", "evidence_asset_id"):
             if item.get(key) is not None:
                 item[key] = str(item[key])
+        storage_key = item.pop("creative_storage_key", None)
+        storage_provider = item.pop("creative_storage_provider", None)
+        if not item.get("creative_image_url") and storage_provider == "s3" and storage_key:
+            try:
+                item["creative_image_url"] = create_download_url(storage_key)
+            except (ObjectStorageError, ObjectStorageNotConfigured):
+                item["creative_image_url"] = None
         items.append(item)
     return {"items": items, "total": total, "limit": limit, "offset": offset}

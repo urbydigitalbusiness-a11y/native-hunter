@@ -12,6 +12,7 @@ from app.api.schemas.publisher_pages import (
     normalize_page_url,
 )
 from app.db.session import get_db
+from app.muse_agents.safety import domain_allowed
 from app.models import AdObservation, CaptureJob, CaptureRun, Publisher, PublisherPage
 
 router = APIRouter(tags=["publisher-pages"])
@@ -37,6 +38,11 @@ async def create_publisher_page(
     publisher = await db.get(Publisher, publisher_id)
     if publisher is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Publisher not found.")
+    if not domain_allowed(payload.url, [publisher.domain]):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Publisher page URL must belong to the publisher domain.",
+        )
 
     page = PublisherPage(
         publisher_id=publisher_id,
@@ -95,6 +101,12 @@ async def update_publisher_page(
     page = await _get_page_or_404(db, page_id)
     changes = payload.model_dump(exclude_unset=True)
     if "url" in changes:
+        publisher = await db.get(Publisher, page.publisher_id)
+        if publisher is None or not domain_allowed(changes["url"], [publisher.domain]):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Publisher page URL must belong to the publisher domain.",
+            )
         changes["normalized_url"] = normalize_page_url(changes["url"])
     for field, value in changes.items():
         setattr(page, field, value)

@@ -14,10 +14,12 @@ from app.api.schemas.ad_observations import AdObservationRead
 from app.api.capture_pipeline import require_pipeline_token
 from app.api.schemas.ingestion import IngestionCreate
 from app.db.session import get_db
+from app.core.config import get_settings
 from app.models import (
     Ad, AdCreative, AdCreativeAssignment, AdNetwork, AdObservation, Advertiser,
-    Asset, CaptureRun, LandingPage, Offer, PublisherPage,
+    Asset, CaptureRun, LandingPage, Offer, Publisher, PublisherPage,
 )
+from app.muse_agents.safety import domain_allowed
 
 router = APIRouter(prefix="/ingestion", tags=["agent-ingestion"])
 
@@ -74,6 +76,15 @@ async def ingest_agent_capture(
         observation_values = payload.observation.model_dump()
         page = await _require(db, PublisherPage, observation_values["publisher_page_id"], "Publisher page")
         network = await _require(db, AdNetwork, observation_values["network_id"], "Ad network")
+        publisher = await _require(db, Publisher, page.publisher_id, "Publisher")
+        if page.status != "active" or publisher.monitoring_status != "active":
+            raise HTTPException(status_code=422, detail="Publisher and page must be active for ingestion.")
+        if publisher.country_code != get_settings().capture_country_code:
+            raise HTTPException(status_code=422, detail="Publisher is outside the configured capture country.")
+        if network.status != "active":
+            raise HTTPException(status_code=422, detail="Ad network must be active for ingestion.")
+        if not domain_allowed(observation_values["source_url"], [publisher.domain]):
+            raise HTTPException(status_code=422, detail="Source URL must belong to the publisher domain.")
         run = await _require(db, CaptureRun, observation_values.get("capture_run_id"), "Capture run")
         if run is not None and run.publisher_page_id is not None and run.publisher_page_id != page.id:
             raise HTTPException(status_code=422, detail="Capture run does not belong to the supplied publisher page.")

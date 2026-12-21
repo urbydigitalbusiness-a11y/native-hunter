@@ -10,6 +10,7 @@ from app.worker.client import NativeHunterClient
 from app.worker.config import WorkerSettings
 from app.worker.detector import stable_key
 from app.worker.intelligence import classify_offer_signals
+from app.worker.robots import assert_robots_allowed
 
 logger = logging.getLogger("native_hunter.worker")
 
@@ -52,6 +53,9 @@ class CaptureWorker:
         heartbeat_task = asyncio.create_task(self._heartbeat_loop(run_id))
         try:
             page_record = await self.client.get_page(page_id)
+            if page_record.get("status") != "active":
+                raise RuntimeError("Publisher page is not active; capture blocked.")
+            await assert_robots_allowed(page_record["url"])
             networks = await self.client.get_networks()
             ingested = 0
             creative_images_uploaded = 0
@@ -169,6 +173,10 @@ class CaptureWorker:
                                 },
                             },
                         }
+                        if not (candidate.get("network_id") and candidate.get("title")
+                                and candidate.get("href") and screenshot_asset.get("id")):
+                            logger.warning("QC gate rejected candidate without network/title/destination/evidence")
+                            continue
                         await self.client.ingest(payload)
                         ingested += 1
                         device_ingested += 1

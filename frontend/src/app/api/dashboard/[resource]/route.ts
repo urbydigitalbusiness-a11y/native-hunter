@@ -6,7 +6,8 @@ export async function GET(request: NextRequest, context: { params: Promise<{ res
   const { resource } = await context.params;
   if (!["summary", "library"].includes(resource)) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const base = process.env.BACKEND_API_URL;
-  if (!base) return NextResponse.json({ error: "API não configurada" }, { status: 503 });
+  const token = process.env.CAPTURE_PIPELINE_TOKEN;
+  if (!base || !token) return NextResponse.json({ error: "API não configurada" }, { status: 503 });
   try {
     const url = new URL(base.replace(/\/$/, "") + "/dashboard/" + resource);
     if (resource === "library") {
@@ -15,7 +16,11 @@ export async function GET(request: NextRequest, context: { params: Promise<{ res
         if (value) url.searchParams.set(key, value);
       }
     }
-    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+    const response = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+      headers: { "X-Pipeline-Token": token },
+    });
     return NextResponse.json(await response.json(), { status: response.status });
   } catch {
     return NextResponse.json({ error: "Não foi possível conectar à API" }, { status: 502 });

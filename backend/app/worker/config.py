@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import os
+from urllib.parse import urlparse
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,11 @@ class WorkerSettings:
             raise ValueError("NATIVE_HUNTER_API_URL is required")
         if not token:
             raise ValueError("CAPTURE_PIPELINE_TOKEN is required")
+        parsed = urlparse(api_base_url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("NATIVE_HUNTER_API_URL must be an http(s) URL")
+        if parsed.scheme == "http" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
+            raise ValueError("NATIVE_HUNTER_API_URL must use HTTPS outside localhost")
         return cls(
             api_base_url=api_base_url,
             pipeline_token=token,

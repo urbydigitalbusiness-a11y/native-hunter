@@ -31,7 +31,7 @@ def validate_website(value: str | None) -> str | None:
 class AdNetworkCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     website: str | None = None
-    status: NetworkStatus = "active"
+    status: NetworkStatus = "paused"
 
     @field_validator("name")
     @classmethod
