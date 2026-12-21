@@ -29,6 +29,9 @@ class _Result:
     def scalars(self):
         return SimpleNamespace(all=lambda: self._scalars)
 
+    def all(self):
+        return self.rows
+
 
 class QueuedDB:
     def __init__(self, scalars=None, results=None, ad=None):
@@ -106,3 +109,22 @@ class DashboardOverviewTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DashboardAgentsOperationsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_agents_roster_never_invents_status(self):
+        from app.api.dashboard import dashboard_agents
+
+        result = await dashboard_agents(QueuedDB(results=[_Result(scalars=[])]))
+        self.assertEqual(len(result["agents"]), 7)
+        self.assertTrue(all(not a["reported"] for a in result["agents"]))
+
+    async def test_operations_empty_is_empty(self):
+        from app.api.dashboard import dashboard_operations
+
+        db = QueuedDB(results=[_Result(rows=[]), _Result(rows=[]), _Result(scalars=[]), _Result(scalars=[])])
+        # by_status calls happen after list queries in the payload construction
+        result = await dashboard_operations(db)
+        self.assertEqual(result["queue"], [])
+        self.assertEqual(result["recent_runs"], [])
+        self.assertEqual(result["failures"], [])
