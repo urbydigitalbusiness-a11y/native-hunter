@@ -15,7 +15,7 @@ Do not use the API Dockerfile for this service. The worker container starts with
 
 | Variable | Purpose |
 | --- | --- |
-| `NATIVE_HUNTER_API_URL` | Public/internal base URL of the FastAPI service, without a trailing slash |
+| `NATIVE_HUNTER_API_URL` | API base URL without a trailing slash. Use `http://api:8000` for the internal Docker Compose API service, or HTTPS for a public endpoint. Plain HTTP is restricted to localhost and the exact internal Compose service hostname `api`. |
 | `CAPTURE_PIPELINE_TOKEN` | Same secret configured on the API service |
 | `CAPTURE_WORKER_NAME` | Unique worker identity, e.g. `muse-argentina-01` |
 
@@ -75,7 +75,6 @@ This implementation is a Playwright worker. It can connect to a remote Chromium 
 ## Detection scope
 
 The first detector recognizes common Taboola, Outbrain, and MGID DOM markers. It is heuristic and should be tuned against real publisher-page captures. A page capture is still stored even when no supported placement is detected. Each ingested observation references the page screenshot as evidence; the full HTML snapshot is stored as a separate asset.
-
 
 ## Offer intelligence hints
 
