@@ -25,8 +25,14 @@ class WorkerSettings:
         parsed = urlparse(api_base_url)
         if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             raise ValueError("NATIVE_HUNTER_API_URL must be an http(s) URL")
-        if parsed.scheme == "http" and parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
-            raise ValueError("NATIVE_HUNTER_API_URL must use HTTPS outside localhost")
+        # Plain HTTP is permitted only for loopback or the API's Docker Compose
+        # service name, where traffic stays on the private Compose network.
+        if parsed.scheme == "http" and parsed.hostname not in {
+            "localhost", "127.0.0.1", "::1", "api"
+        }:
+            raise ValueError(
+                "NATIVE_HUNTER_API_URL must use HTTPS outside localhost or the internal Docker API service"
+            )
         return cls(
             api_base_url=api_base_url,
             pipeline_token=token,
