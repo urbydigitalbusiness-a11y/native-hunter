@@ -7,7 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY backend/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt && pip install --no-cache-dir --no-deps playwright==1.52.0
+RUN pip install --no-cache-dir -r requirements.txt \
+    && pip install --no-cache-dir "playwright==1.52.0" "pyee>=13,<14" "greenlet>=3,<4"
 
 COPY backend/app ./app
 
