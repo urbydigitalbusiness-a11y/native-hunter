@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any
+from pathlib import Path
 import hashlib
 import json
 import uuid
@@ -53,6 +54,33 @@ def utcnow() -> datetime:
 def stable_idempotency_key(*parts: Any) -> str:
     canonical = json.dumps(parts, ensure_ascii=False, sort_keys=True, default=str)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class LocalArtifact:
+    path: str
+    asset_type: str
+    content_type: str
+    sha256: str
+    size_bytes: int
+
+    @classmethod
+    def from_path(cls, path: str, asset_type: str, content_type: str) -> "LocalArtifact":
+        file_path = Path(path).expanduser().resolve()
+        if not file_path.is_file():
+            raise ValueError("artifact path must point to an existing file")
+        if not asset_type.strip() or not content_type.strip():
+            raise ValueError("asset_type and content_type are required")
+        digest = hashlib.sha256()
+        size = 0
+        with file_path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(chunk)
+                size += len(chunk)
+        return cls(str(file_path), asset_type, content_type, digest.hexdigest(), size)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
 @dataclass(frozen=True)
