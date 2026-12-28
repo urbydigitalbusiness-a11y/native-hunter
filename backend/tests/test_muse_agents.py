@@ -1,8 +1,12 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock
 
+import httpx
+
+from app.muse_agents.client import NativeHunterAPI
 from app.muse_agents.contracts import AgentResult, AgentState, AgentTask, Role
 from app.muse_agents.queue import CentralQueue
 from app.muse_agents.roles import (
@@ -48,7 +52,6 @@ class MuseQueueTests(unittest.TestCase):
         self.queue.heartbeat(task.task_id, "chat-01")
         done = self.queue.complete(AgentResult(task.task_id, Role.SCOUT, "succeeded", "ok"), "chat-01")
         self.assertEqual(done["status"], "succeeded")
-        # Completing twice is idempotent and does not create another result.
         self.assertEqual(self.queue.complete(AgentResult(task.task_id, Role.SCOUT, "succeeded", "ok"), "chat-01")["status"], "succeeded")
 
     def test_fail_retries_and_agent_status(self):
@@ -58,8 +61,7 @@ class MuseQueueTests(unittest.TestCase):
         failed = self.queue.fail(task.task_id, "chat-02", "temporary")
         self.assertEqual(failed["status"], "queued")
         self.queue.set_agent_status(Role.HUNTER, AgentState.WAITING, chat_id="chat-02")
-        status = self.queue.status()
-        self.assertEqual(status["agents"][0]["state"], "aguardando")
+        self.assertEqual(self.queue.status()["agents"][0]["state"], "aguardando")
 
     def test_domain_rate_limit(self):
         self.assertTrue(self.queue.reserve_domain_access("example.ar", 60))
@@ -97,6 +99,79 @@ class MuseRoleTests(unittest.TestCase):
         ])
         self.assertEqual(report["observations"], 2)
         self.assertEqual(report["recurring_titles"][0]["count"], 2)
+
+
+class MuseAPIClientTests(unittest.TestCase):
+    def setUp(self):
+        self.token = "test-secret-token"
+        self.requests = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            self.requests.append(request)
+            if request.url.path == "/fail-401":
+                return httpx.Response(401, json={"detail": "unauthorized"})
+            if request.url.path == "/fail-422":
+                return httpx.Response(422, json={"detail": "invalid payload"})
+            if request.url.path == "/assets/upload":
+                return httpx.Response(201, json={"id": "asset-1"})
+            if request.url.path == "/ingestion":
+                return httpx.Response(201, json={"duplicate": True, "observation": {"id": "obs-1"}})
+            return httpx.Response(200, json={"ok": True})
+
+        self.client = NativeHunterAPI(
+            "https://api.example.test",
+            self.token,
+            transport=httpx.MockTransport(handler),
+        )
+
+    def tearDown(self):
+        self.client.close()
+
+    def test_post_patch_and_auth_header(self):
+        self.client.ingest({"idempotency_key": "same-key", "creative": {}, "observation": {}})
+        self.client.update_capture_run("run-1", {"status": "succeeded", "ads_detected": 0})
+        self.assertEqual(self.requests[0].method, "POST")
+        self.assertEqual(self.requests[0].headers["X-Pipeline-Token"], self.token)
+        self.assertEqual(self.requests[1].method, "PATCH")
+        self.assertEqual(self.requests[1].url.path, "/capture-runs/run-1")
+
+    def test_multipart_upload(self):
+        result = self.client.upload_asset("creative_image", "creative.png", "image/png", b"png-bytes")
+        request = self.requests[-1]
+        body = request.read()
+        self.assertEqual(result["id"], "asset-1")
+        self.assertIn(b'name="asset_type"', body)
+        self.assertIn(b'creative_image', body)
+        self.assertIn(b'filename="creative.png"', body)
+        self.assertIn(b"png-bytes", body)
+        self.assertTrue(request.headers["content-type"].startswith("multipart/form-data;"))
+
+    def test_landing_run_and_agent_log_payloads(self):
+        self.client.resolve_landing_page({"original_url": "https://example.test"})
+        self.client.create_capture_run({"publisher_page_id": "page-1"})
+        self.client.agent_log(
+            "02 · Hunter", "ad_detected", "Candidate found",
+            {"publisher": "A24"}, level="warning", capture_run_id="run-1",
+        )
+        log_payload = json.loads(self.requests[-1].content)
+        self.assertEqual(log_payload["level"], "warning")
+        self.assertEqual(log_payload["capture_run_id"], "run-1")
+
+    def test_http_errors_never_include_auth_token(self):
+        for path in ("/fail-401", "/fail-422"):
+            with self.assertRaises(RuntimeError) as raised:
+                self.client._get(path)
+            self.assertNotIn(self.token, str(raised.exception))
+            self.assertIn(path.split("-")[1], str(raised.exception))
+
+    def test_retry_keeps_same_idempotency_key(self):
+        payload = {"idempotency_key": "retry-stable-key", "creative": {}, "observation": {}}
+        first = self.client.ingest(payload)
+        second = self.client.ingest(payload)
+        self.assertTrue(first["duplicate"])
+        self.assertTrue(second["duplicate"])
+        self.assertEqual(json.loads(self.requests[-2].content)["idempotency_key"], "retry-stable-key")
+        self.assertEqual(json.loads(self.requests[-1].content)["idempotency_key"], "retry-stable-key")
 
 
 class WorkerHeartbeatTests(unittest.IsolatedAsyncioTestCase):
