@@ -66,10 +66,13 @@ def publisher_groups(rows: list[dict]) -> dict[str, dict]:
 
 async def run(apply: bool) -> None:
     rows = load_inventory()
-    groups = publisher_groups(rows)
+    # Apps, login pages, individual articles and research domains remain in the
+    # reference JSON but are deliberately excluded from recurring page queues.
+    eligible_rows = [row for row in rows if row.get("category") in {"publisher", "distribution"}]
+    groups = publisher_groups(eligible_rows)
     print(
-        f"Inventory valid: {len(rows)} URLs, {len(groups)} unique domains. "
-        f"Mode: {'APPLY' if apply else 'DRY RUN'}."
+        f"Inventory valid: {len(rows)} references; {len(eligible_rows)} recurring "
+        f"pages across {len(groups)} domains. Mode: {'APPLY' if apply else 'DRY RUN'}."
     )
     if not apply:
         print("No database connection or writes performed. Use --apply to insert.")
