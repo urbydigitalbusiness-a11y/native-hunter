@@ -16,10 +16,6 @@ from collections import defaultdict
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from sqlalchemy import text
-
-from app.db.session import engine
-
 DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "publisher-reference.json"
 SCHEMA = "native_hunter"
 
@@ -77,6 +73,9 @@ async def run(apply: bool) -> None:
     if not apply:
         print("No database connection or writes performed. Use --apply to insert.")
         return
+
+    from sqlalchemy import text
+    from app.db.session import engine
 
     inserted_publishers = 0
     inserted_pages = 0
