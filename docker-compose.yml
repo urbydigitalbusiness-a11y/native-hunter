@@ -1,6 +1,9 @@
 services:
   redis:
     image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis-data:/data
     expose:
       - "6379"
     healthcheck:
@@ -18,9 +21,51 @@ services:
       APP_ENV: ${APP_ENV:-production}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      CAPTURE_PIPELINE_TOKEN: ${CAPTURE_PIPELINE_TOKEN:?Set CAPTURE_PIPELINE_TOKEN in Coolify}
+      CAPTURE_COUNTRY_CODE: ${CAPTURE_COUNTRY_CODE:-AR}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-}
+      S3_REGION: ${S3_REGION:-auto}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_PUBLIC_BASE_URL: ${S3_PUBLIC_BASE_URL:-}
+      S3_PRESIGNED_URL_TTL: ${S3_PRESIGNED_URL_TTL:-900}
+      ASSET_MAX_UPLOAD_BYTES: ${ASSET_MAX_UPLOAD_BYTES:-26214400}
     expose:
       - "8000"
     depends_on:
       redis:
         condition: service_healthy
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      BACKEND_API_URL: http://api:8000
+      CAPTURE_PIPELINE_TOKEN: ${CAPTURE_PIPELINE_TOKEN:?Set CAPTURE_PIPELINE_TOKEN in Coolify}
+      NODE_ENV: production
+    expose:
+      - "3000"
+    depends_on:
+      - api
+
+  capture-worker:
+    build:
+      context: .
+      dockerfile: backend/worker.Dockerfile
+    environment:
+      NATIVE_HUNTER_API_URL: ${NATIVE_HUNTER_API_URL:-http://api:8000}
+      CAPTURE_PIPELINE_TOKEN: ${CAPTURE_PIPELINE_TOKEN:?Set CAPTURE_PIPELINE_TOKEN in Coolify}
+      CAPTURE_WORKER_NAME: ${CAPTURE_WORKER_NAME:-native-hunter-capture-01}
+      CAPTURE_POLL_INTERVAL: ${CAPTURE_POLL_INTERVAL:-10}
+      CAPTURE_HEARTBEAT_INTERVAL: ${CAPTURE_HEARTBEAT_INTERVAL:-20}
+      CAPTURE_NAVIGATION_TIMEOUT_MS: ${CAPTURE_NAVIGATION_TIMEOUT_MS:-60000}
+      BROWSER_HEADLESS: "true"
+    init: true
+    restart: unless-stopped
+    depends_on:
+      - api
+
+volumes:
+  redis-data:
