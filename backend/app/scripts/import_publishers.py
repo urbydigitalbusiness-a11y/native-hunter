@@ -1,23 +1,46 @@
-"""Import the curated publisher reference list without enabling collection.
+"""Import the curated publisher inventory using the deployed production schema.
 
 Run from backend/:
     python -m app.scripts.import_publishers              # dry run
     python -m app.scripts.import_publishers --apply      # insert missing rows
 
-This command never creates/updates schema, never overwrites existing rows, and
-keeps every newly imported publisher paused. Pages are inserted as pending.
+The importer is additive only. It never changes schema or existing records, and
+all imported publishers stay paused; pages remain pending and unscheduled.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 import json
+import re
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 DATA_FILE = Path(__file__).resolve().parents[1] / "data" / "publisher-reference.json"
 SCHEMA = "native_hunter"
+TRACKING_KEYS = {"gclid", "fbclid", "msclkid", "guccounter"}
+TRACKING_PREFIXES = ("utm_",)
+
+
+def normalize_url(url: str) -> str:
+    """Canonicalize host/path and discard fragments and known tracking params."""
+    parsed = urlsplit(url)
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise ValueError(f"URL has no hostname: {url!r}")
+    port = parsed.port
+    netloc = host if port in (None, 443) else f"{host}:{port}"
+    path = re.sub(r"/{2,}", "/", parsed.path or "/")
+    if path != "/":
+        path = path.rstrip("/")
+    query = [
+        (key, value)
+        for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+        if key.lower() not in TRACKING_KEYS
+        and not key.lower().startswith(TRACKING_PREFIXES)
+    ]
+    return urlunsplit(("https", netloc, path, urlencode(query, doseq=True), ""))
 
 
 def load_inventory() -> list[dict]:
@@ -32,9 +55,9 @@ def load_inventory() -> list[dict]:
         parsed = urlsplit(url)
         if parsed.scheme != "https" or not parsed.hostname:
             raise ValueError(f"Only valid HTTPS URLs are allowed: {url!r}")
-        normalized = url.rstrip("/")
+        normalized = normalize_url(url)
         if normalized in seen_urls:
-            raise ValueError(f"Duplicate URL in inventory: {url}")
+            raise ValueError(f"Duplicate normalized URL in inventory: {url}")
         seen_urls.add(normalized)
         if row.get("monitoring_enabled") is not False:
             raise ValueError(f"New references must remain inactive: {url}")
@@ -48,13 +71,14 @@ def publisher_groups(rows: list[dict]) -> dict[str, dict]:
 
     result = {}
     for domain, items in groups.items():
-        countries = {item.get("region", "ZZ") for item in items}
-        countries.discard("unknown")
-        country = next(iter(countries)) if len(countries) == 1 else "ZZ"
-        country = country if len(country) == 2 else "ZZ"
+        countries = {str(item.get("region", "ZZ")).upper() for item in items}
+        countries.discard("UNKNOWN")
+        country_code = next(iter(countries)) if len(countries) == 1 else "ZZ"
+        if len(country_code) != 2 or not country_code.isalpha():
+            country_code = "ZZ"
         result[domain] = {
             "name": items[0]["name"][:200],
-            "country": country,
+            "country_code": country_code,
             "pages": items,
         }
     return result
@@ -62,9 +86,10 @@ def publisher_groups(rows: list[dict]) -> dict[str, dict]:
 
 async def run(apply: bool) -> None:
     rows = load_inventory()
-    # Apps, login pages, individual articles and research domains remain in the
-    # reference JSON but are deliberately excluded from recurring page queues.
-    eligible_rows = [row for row in rows if row.get("category") in {"publisher", "distribution"}]
+    eligible_rows = [
+        row for row in rows
+        if row.get("category") in {"publisher", "distribution"}
+    ]
     groups = publisher_groups(eligible_rows)
     print(
         f"Inventory valid: {len(rows)} references; {len(eligible_rows)} recurring "
@@ -84,16 +109,26 @@ async def run(apply: bool) -> None:
             result = await connection.execute(
                 text(f"""
                     INSERT INTO {SCHEMA}.publishers
-                        (id, name, domain, country, priority, status)
+                        (id, name, domain, country_code, category,
+                         monitoring_status, priority, metadata)
                     VALUES
-                        (gen_random_uuid(), :name, :domain, :country, 2, 'paused')
+                        (gen_random_uuid(), :name, :domain, :country_code,
+                         'publisher', 'paused', 2, CAST(:metadata AS jsonb))
                     ON CONFLICT (domain) DO NOTHING
                     RETURNING id
                 """),
                 {
                     "name": publisher["name"],
                     "domain": domain,
-                    "country": publisher["country"],
+                    "country_code": publisher["country_code"],
+                    "metadata": json.dumps({
+                        "import_source": "publisher-reference.json",
+                        "monitoring_enabled": False,
+                        "reference_regions": sorted({
+                            str(page.get("region", "unknown"))
+                            for page in publisher["pages"]
+                        }),
+                    }),
                 },
             )
             publisher_id = result.scalar_one_or_none()
@@ -111,16 +146,20 @@ async def run(apply: bool) -> None:
                 result = await connection.execute(
                     text(f"""
                         INSERT INTO {SCHEMA}.publisher_pages
-                            (id, publisher_id, url, category, status)
+                            (id, publisher_id, url, normalized_url, page_type,
+                             category, status, priority, crawl_frequency_minutes)
                         VALUES
-                            (gen_random_uuid(), :publisher_id, :url, :category, 'pending')
-                        ON CONFLICT (url) DO NOTHING
+                            (gen_random_uuid(), :publisher_id, :url, :normalized_url,
+                             :page_type, :category, 'pending', 2, 1440)
+                        ON CONFLICT (normalized_url) DO NOTHING
                         RETURNING id
                     """),
                     {
                         "publisher_id": publisher_id,
                         "url": page["url"],
-                        "category": page.get("category"),
+                        "normalized_url": normalize_url(page["url"]),
+                        "page_type": page["category"],
+                        "category": page["category"],
                     },
                 )
                 if result.scalar_one_or_none() is not None:
@@ -128,7 +167,8 @@ async def run(apply: bool) -> None:
 
     print(
         f"Import complete: {inserted_publishers} publishers and "
-        f"{inserted_pages} pages inserted. All publishers remain paused."
+        f"{inserted_pages} pages inserted. Publishers remain paused; "
+        "pages remain pending and have no next_visit_at scheduled."
     )
 
 
