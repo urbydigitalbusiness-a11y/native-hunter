@@ -1,0 +1,334 @@
+{
+  "description": "Lista de referência fornecida pelo usuário. Não ativa coleta nem altera banco. País indica região aparente da URL, não geolocalização verificada. Validar antes de cadastrar.",
+  "sources": [
+    {
+      "name": "1News",
+      "url": "https://avast.1news.io/news",
+      "region": "unknown",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "SwiftKey",
+      "url": "https://play.google.com/store/apps/details?id=com.touchtype.swiftkey",
+      "region": "unknown",
+      "category": "app",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Taboola Atlas",
+      "url": "https://atlas.taboolanews.com/new-summary-page/8616440366508665721?utm_source=taboola&utm_medium=taboola_news&dc_data=45201183_tmobile-lockscreen-es-us",
+      "region": "US",
+      "category": "article",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "JusOnSmart",
+      "url": "https://jusonsmart.com/",
+      "region": "unknown",
+      "category": "research",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "MSN",
+      "url": "https://www.msn.com/pt-br#winweb-ar",
+      "region": "BR",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Yahoo Español",
+      "url": "https://espanol.yahoo.com/?guccounter=1",
+      "region": "unknown",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "El Sol",
+      "url": "https://www.elsol.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Nuevo Diario Web",
+      "url": "https://nuevodiarioweb.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Clara",
+      "url": "https://www.clara.es/",
+      "region": "ES",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Radio Mitre",
+      "url": "https://radiomitre.cienradios.com/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "MSN",
+      "url": "https://www.msn.com",
+      "region": "unknown",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Samsung News",
+      "url": "https://taboolanews.com/generic/samsung-news-argentina",
+      "region": "AR",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Cuerpo Mente",
+      "url": "https://www.cuerpomente.com/",
+      "region": "ES",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Ámbito",
+      "url": "https://www.ambito.com/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Meteored",
+      "url": "https://www.meteored.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Nomads Notebook",
+      "url": "https://nomads-notebook.com/pt",
+      "region": "unknown",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Que Pasa Salta",
+      "url": "https://www.quepasasalta.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Defensa",
+      "url": "https://www.defensa.com/",
+      "region": "unknown",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Escenario Mundial",
+      "url": "https://www.escenariomundial.com/",
+      "region": "unknown",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Diario de Cuyo",
+      "url": "https://www.diariodecuyo.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "El Cronista",
+      "url": "https://www.cronista.com/espana/",
+      "region": "ES",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "National Geographic Historia",
+      "url": "https://historia.nationalgeographic.com.es/",
+      "region": "ES",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Tiempo de San Juan",
+      "url": "https://www.tiempodesanjuan.com/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Crónica Diario Show",
+      "url": "https://www.cronica.com.ar/diarioshow/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Los Andes",
+      "url": "https://www.losandes.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Outlook",
+      "url": "https://outlook.live.com/argentina",
+      "region": "AR",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Weather",
+      "url": "https://weather.com/es-AR/",
+      "region": "AR",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Clarín",
+      "url": "https://www.clarin.com/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Weather",
+      "url": "https://weather.com/es-ES",
+      "region": "ES",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "A24",
+      "url": "https://www.a24.com/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Weather",
+      "url": "https://weather.com/",
+      "region": "unknown",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "El Ancasti",
+      "url": "https://www.elancasti.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Lecturas",
+      "url": "https://www.lecturas.com/",
+      "region": "ES",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "HabitTribe",
+      "url": "https://habittribe.com/",
+      "region": "unknown",
+      "category": "research",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "TipGalore",
+      "url": "https://tipgalore.com/",
+      "region": "unknown",
+      "category": "research",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Yahoo Login",
+      "url": "https://login.yahoo.com/",
+      "region": "unknown",
+      "category": "login",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "El Cronista",
+      "url": "https://www.cronista.com/argentina/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "La 100",
+      "url": "https://la100.cienradios.com/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Oppo Lockscreen",
+      "url": "https://taboolanews.com/generic/oppo-lockscreen-gb",
+      "region": "GB",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Carnovels",
+      "url": "https://hb.carnovels.com/",
+      "region": "unknown",
+      "category": "research",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Taboola Nova",
+      "url": "https://nova.taboolanews.com/new-article-page/-176565216231821078?utm_source=taboola&utm_medium=taboola_news&dc_data=24260705_xiaomi-lockscreen-unitedkingdom&cex=true&geniev2=-2&geniev41=24727",
+      "region": "GB",
+      "category": "article",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Europa Press",
+      "url": "https://www.europapress.es/",
+      "region": "ES",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "El Cronista",
+      "url": "https://www.cronista.com/usa/",
+      "region": "US",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Weather",
+      "url": "https://weather.com/es-US/",
+      "region": "US",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "ABC Color",
+      "url": "https://www.abc.com.py/",
+      "region": "PY",
+      "category": "publisher",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Xiaomi Lockscreen",
+      "url": "https://taboolanews.com/generic/xiaomi-lockscreen-argentina",
+      "region": "AR",
+      "category": "distribution",
+      "monitoring_enabled": false
+    },
+    {
+      "name": "Ciudad Magazine",
+      "url": "https://www.ciudad.com.ar/",
+      "region": "AR",
+      "category": "publisher",
+      "monitoring_enabled": false
+    }
+  ]
+}
